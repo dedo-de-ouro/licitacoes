@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "licitacoes-sc",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["src/servidor.js"],
+      "port": 4173
+    }
+  ]
+}

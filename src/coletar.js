@@ -1,0 +1,54 @@
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { coletarPncp } from './pncp.js';
+import { coletarDomsc } from './domsc.js';
+import { converterAto } from './classificar.js';
+import * as municipios from './municipios.js';
+import { unir } from './unir.js';
+import { ESTADOS } from '../public/estados.js';
+
+const arq = (nome) => new URL(`../dados/${nome}.json`, import.meta.url);
+const ler = (nome, padrao) => (existsSync(arq(nome)) ? JSON.parse(readFileSync(arq(nome), 'utf8')) : padrao);
+function gravar(nome, dados) {
+  const tmp = arq(`${nome}.tmp`);
+  writeFileSync(tmp, JSON.stringify(dados));
+  renameSync(tmp, arq(nome)); // troca atômica: nunca deixa arquivo pela metade
+}
+
+// Cada estado tem o seu arquivo. O diário (DOM/SC) só existe em Santa Catarina.
+const arquivoPncp = (uf) => (uf === 'SC' ? 'pncp' : `pncp-${uf.toLowerCase()}`);
+
+export function carregar(uf = 'SC', agora = Date.now()) {
+  const pncp = ler(arquivoPncp(uf), { itens: [], quando: null });
+  const vazio = { arquivos: {}, atos: {}, quando: null }, dom = uf === 'SC' ? ler('domsc', vazio) : vazio;
+  const doDiario = Object.values(dom.atos).map((a) => converterAto(a, municipios)).filter(Boolean);
+  const abertas = unir(pncp.itens, doDiario).filter((l) => !l.prazo || Date.parse(l.prazo) > agora);
+  return { licitacoes: abertas, atualizado: { pncp: pncp.quando, domsc: dom.quando }, arquivosDomsc: Object.keys(dom.arquivos).length };
+}
+
+/** Uma fonte fora do ar não impede a outra. */
+export async function coletar({ uf = 'SC', dias = 15, aviso = () => {} } = {}) {
+  const erros = [];
+  try {
+    const { itens, descartadas } = await coletarPncp({ uf, aviso });
+    gravar(arquivoPncp(uf), { itens, quando: new Date().toISOString() });
+    aviso(`PNCP: ${itens.length} abertas, ${descartadas} descartadas`);
+  } catch (e) { erros.push(`PNCP: ${e.message}`); }
+  if (uf !== 'SC') return { erros };
+  try {
+    const estado = ler('domsc', { arquivos: {}, atos: {}, quando: null });
+    const { falhas } = await coletarDomsc({ estado, dias, aviso, salvar: () => gravar('domsc', estado) });
+    erros.push(...falhas.map((f) => `DOM/SC: ${f}`));
+    gravar('domsc', { ...estado, quando: new Date().toISOString() });
+  } catch (e) { erros.push(`DOM/SC: ${e.message}`); }
+  return { erros };
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  // Aceita o estado e, em SC, os dias do diário: node src/coletar.js PR · node src/coletar.js SC 30
+  const pedidos = process.argv.slice(2), uf = pedidos.map((p) => p.toUpperCase()).find((p) => ESTADOS[p]) ?? 'SC';
+  const { erros } = await coletar({ uf, dias: pedidos.map(Number).find(Boolean) || 15, aviso: (m) => console.log(m) });
+  const { licitacoes } = carregar(uf);
+  console.log(`Pronto: ${licitacoes.length} licitações abertas ${ESTADOS[uf].em}.`);
+  if (erros.length) { console.error(erros.join('\n')); process.exitCode = 1; }
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#083d2f">
+<title>Licitações</title>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-filtro" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></symbol>
+  <symbol id="i-local" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-atualizar" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 3.5v4h-4"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="i-fora" viewBox="0 0 24 24"><path d="M13.5 5H19v5.5M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-sim" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-atencao" viewBox="0 0 24 24"><path d="M12 8v5M12 16.2v.1"/><circle cx="12" cy="12" r="8.5"/></symbol>
+  <symbol id="i-abrir" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-menos" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+  <symbol id="i-fechar" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+</svg>
+
+<header class="topo">
+  <h1>Licitações</h1>
+  <select id="estado" aria-label="Estado das licitações"></select>
+  <button id="empresa" type="button" class="empresa"><svg class="icone" aria-hidden="true"><use href="#i-local"/></svg><span id="empresa-resumo"></span><b>Editar</b></button>
+  <p id="atualizado" role="status"></p>
+  <button id="coletar" type="button"><svg class="icone" aria-hidden="true"><use href="#i-atualizar"/></svg><span>Atualizar</span></button>
+</header>
+<p id="erros" role="alert" hidden></p>
+
+<div class="barra">
+  <div id="publicos" class="segmentos" role="group" aria-label="Para quem"></div>
+  <label class="busca"><svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg><input id="texto" type="search" placeholder="Objeto, órgão ou cidade" aria-label="Buscar"></label>
+  <div class="filtros" role="group" aria-label="Filtros">
+    <button id="ramo" type="button" class="filtro chave">Meu ramo</button>
+    <button id="abrir-mapa" type="button" class="filtro"><svg class="icone" aria-hidden="true"><use href="#i-local"/></svg><span></span></button>
+    <button id="abrir-valor" type="button" class="filtro" popovertarget="janela-valor" aria-expanded="false"><span></span><svg class="icone" aria-hidden="true"><use href="#i-abrir"/></svg></button>
+    <select id="prazo" class="filtro" aria-label="Prazo para enviar proposta"><option value="0">Qualquer prazo</option><option value="3">3 dias ou mais</option><option value="7">7 dias ou mais</option><option value="15">15 dias ou mais</option><option value="30">30 dias ou mais</option></select>
+    <select id="exigencia" class="filtro" aria-label="Exigência da disputa"><option value="exigente">Qualquer exigência</option><option value="media">Fácil ou média</option><option value="facil">Só as fáceis</option></select>
+    <button id="abrir-mais" type="button" class="filtro" popovertarget="janela-mais" aria-expanded="false"><span>Mais</span><svg class="icone" aria-hidden="true"><use href="#i-abrir"/></svg></button>
+  </div>
+</div>
+
+<div id="janela-valor" class="janela" popover role="dialog" aria-label="Valor da licitação">
+  <h2>Valor da licitação</h2>
+  <div class="regua">
+    <div id="barras-valor" class="barras" aria-hidden="true"></div>
+    <div class="trilho duplo"><input id="valor-de" type="range" aria-label="Valor mínimo"><input id="valor-ate" type="range" aria-label="Valor máximo"></div>
+  </div>
+  <div class="dupla"><label>De <input id="texto-de" inputmode="decimal" placeholder="Sem mínimo"></label><label>Até <input id="texto-ate" inputmode="decimal" placeholder="Sem máximo"></label></div>
+  <label class="marcar"><input id="sem-valor" type="checkbox"> Incluir as que não informam o valor</label>
+</div>
+<div id="janela-mais" class="janela" popover role="dialog" aria-label="Mais filtros">
+  <label>Modalidade <select id="modalidade"></select></label>
+  <label id="campo-fonte">Fonte <select id="fonte"><option value="">Todas</option><option value="PNCP">PNCP</option><option value="DOM/SC">DOM/SC</option><option value="so-dom">Só no DOM/SC</option></select></label>
+</div>
+
+<main class="paineis">
+  <section class="lado" aria-label="Lista de licitações">
+    <div class="cabeca-lista">
+      <p role="status"><strong id="contagem"></strong></p>
+      <label class="ordem"><span class="so-leitor">Ordenar por</span><select id="ordem">
+        <option value="nota">Maior nota</option><option value="km">Mais perto</option><option value="facil">Mais fácil</option><option value="menor">Menor valor</option><option value="valor">Maior valor</option><option value="prazo">Prazo mais próximo</option>
+      </select></label>
+      <div class="avisos"><div id="avisos-lista"></div><button id="limpar" type="button" class="texto">Limpar filtros</button></div>
+    </div>
+    <ol id="lista"></ol>
+    <div id="vazio" class="vazio" hidden></div>
+    <button id="mais" type="button" hidden>Mostrar mais</button>
+  </section>
+  <section id="direita" class="direita">
+    <div id="mapa" class="mapa">
+      <p class="placa"></p>
+      <p id="rotas" class="retorno" role="status"></p>
+      <div class="onde"><div class="segmentos modos" role="group" aria-label="Escolher licitações por"></div><label class="limite-texto"><span>Até</span><input id="limite-texto" autocomplete="off" placeholder="Estado todo"></label></div>
+      <div class="regua">
+        <div id="barras-km" class="barras" aria-hidden="true"></div>
+        <div class="trilho"><input id="limite" type="range" aria-label="Distância máxima"></div>
+        <div class="escala" aria-hidden="true"></div>
+      </div>
+      <div class="cadastro" hidden>
+        <form autocomplete="off"><label>Adicionar cidade <input id="nova-cidade" list="nomes-cidades" placeholder="Nome da cidade" enterkeyhint="done"></label><button type="submit">Adicionar</button></form>
+        <datalist id="nomes-cidades"></datalist>
+        <p class="retorno" role="status"></p>
+        <ul class="minhas"></ul>
+      </div>
+      <div class="tela"><div class="dica" hidden></div>
+        <div class="zoom" role="group" aria-label="Zoom do mapa"><button type="button" id="zoom-mais" class="so-icone" aria-label="Aumentar o zoom"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg></button><button type="button" id="zoom-menos" class="so-icone" aria-label="Diminuir o zoom"><svg class="icone" aria-hidden="true"><use href="#i-menos"/></svg></button><button type="button" id="zoom-tudo">Ver tudo</button></div>
+      </div>
+      <div class="proximas"><h2>Mais perto de você</h2><div class="fichas"></div></div>
+      <p class="credito">Rotas: <a href="https://project-osrm.org/" target="_blank" rel="noopener noreferrer">OSRM</a>, dados © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">colaboradores do OpenStreetMap</a> (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">corrigir o mapa</a>). Contornos: IBGE.</p>
+    </div>
+    <article id="detalhe" class="detalhe" aria-label="Licitação escolhida" tabindex="-1"></article>
+  </section>
+</main>
+
+<dialog id="folha" aria-labelledby="folha-titulo">
+  <div class="cabeca"><h2 id="folha-titulo">Onde participar</h2><button type="button" id="fechar-folha" class="so-icone" aria-label="Fechar"><svg class="icone" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
+  <div id="folha-corpo"></div>
+  <div class="rodape"><button type="button" id="ver-lista" class="principal"></button></div>
+</dialog>
+<dialog id="perfil" aria-labelledby="perfil-titulo">
+  <form method="dialog" autocomplete="off">
+    <div class="cabeca"><h2 id="perfil-titulo">Sua empresa</h2><button type="submit" class="so-icone" aria-label="Fechar"><svg class="icone" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
+    <div class="campos">
+      <p id="exemplo" class="aviso">Os termos abaixo são um exemplo, de TI. Troque pelos do seu ramo.</p>
+      <div class="dupla"><label>Estado <select id="estado-empresa"></select></label><label>Cidade <select id="cidade"></select></label></div>
+      <p class="suave">As distâncias são contadas a partir desta cidade.</p>
+      <label>O que você vende ou faz <small>Um termo por linha. A nota procura estes termos no objeto.</small><textarea id="termos" rows="6" spellcheck="false"></textarea></label>
+      <label>Sobre a empresa <small>A IA usa este texto para dizer o que você atende em cada edital.</small><textarea id="descricao" rows="4" maxlength="4000" placeholder="Porte (ME, EPP), atestados que já tem, registros e certificações"></textarea></label>
+      <label>Ignorar licitações que citam <small>Um termo por linha.</small><textarea id="excluir" rows="3" spellcheck="false"></textarea></label>
+    </div>
+    <div class="rodape"><button type="submit" class="principal">Concluir</button></div>
+  </form>
+</dialog>
+<div id="recado" class="recado" role="status" hidden></div>
+</body>
+</html>

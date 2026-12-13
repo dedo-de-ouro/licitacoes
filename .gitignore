@@ -1,0 +1,7 @@
+# O que a coleta e o uso geram
+dados/pncp*.json
+dados/domsc*.json
+dados/rotas/
+dados/analises/
+node_modules/
+.env
