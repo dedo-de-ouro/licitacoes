@@ -1,10 +1,11 @@
 // Distância de carro da cidade da empresa até as cidades de um estado: { ibge: [km, minutos] }.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { todos } from './municipios.js';
+import { GRAVADOS } from './pastas.js';
 import { buscar, esperar } from './rede.js';
 
 const OSRM = 'https://router.project-osrm.org/table/v1/driving/';
-const PASTA = new URL('../dados/rotas/', import.meta.url);
+const PASTA = new URL('rotas/', GRAVADOS);
 const PAUSA = 2000, BLOCO = 99; // o servidor público aceita 100 pontos por pedido e pede no máximo 1 pedido por segundo
 
 let tabela;

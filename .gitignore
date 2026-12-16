@@ -9,3 +9,5 @@ node_modules/
 dados/*.db*
 # Chave da IA
 dados/ia.json*
+# Instalador gerado
+saida/

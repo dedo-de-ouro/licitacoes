@@ -1,6 +1,5 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
 import { carregar, coletar } from './coletar.js';
 import { detalhar } from './pncp.js';
 import { estradas } from './estradas.js';
@@ -11,17 +10,21 @@ import { explicarErro } from './ia.js';
 import { precosEmLojas } from './lojas.js';
 import { precosPagos } from './precos.js';
 import { abrirBanco } from './banco.js';
+import { gravado } from './pastas.js';
 import { atender } from './minhas.js';
 import { abrirChave, atenderIA } from './chave.js';
 
 try { process.loadEnvFile(new URL('../.env', import.meta.url)); } catch { /* .env é opcional */ }
 
+// No app instalado, quem abre é o programa do Windows. Se ele fechar ou cair, o servidor fecha junto.
+if (process.env.FECHAR_COM_O_APP) process.stdin.on('end', () => process.exit()).on('error', () => process.exit()).resume();
+
 const PORTA = Number(process.env.PORT) || 4173;
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 const FONTE = 'overpass.woff2';
 const ESTATICOS = new Set(['index.html', 'app.js', 'nota.js', 'analise.js', 'precos.js', 'lucro.js', 'dom.js', 'mapa.js', 'filtros.js', 'estados.js', 'estilo.css', 'minhas.html', 'minhas.js', 'ficha.js', 'conta.js', 'detalhes.js', 'ia.html', 'ia.js']);
-const banco = abrirBanco(process.env.BANCO || fileURLToPath(new URL('../dados/licitacoes.db', import.meta.url)));
-const chaveIA = abrirChave(process.env.ARQUIVO_IA || fileURLToPath(new URL('../dados/ia.json', import.meta.url)));
+const banco = abrirBanco(process.env.BANCO || gravado('licitacoes.db'));
+const chaveIA = abrirChave(process.env.ARQUIVO_IA || gravado('ia.json'));
 // Uma coleta por vez. Pedir outro estado durante uma coleta entra na fila.
 const coleta = { uf: null, mensagem: '', fila: [], erros: {} };
 const detalhes = new Map();

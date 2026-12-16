@@ -55,6 +55,10 @@ A tela se adapta à largura do celular. Por enquanto, o app só abre no computad
 
 ## Como usar
 
+Para gerar o instalador do Windows, que não exige Node no computador do cliente, rode `npm run instalador`. Veja o [guia](docs/guia.md#instalador-do-windows).
+
+Para rodar pelo código:
+
 Precisa do [Node.js](https://nodejs.org/) 22.16 ou mais novo.
 
 ```sh
@@ -122,6 +126,7 @@ public/    a tela: busca, mapa, conta de lucro e Minhas licitações
 dados/     mapas, municípios e catálogo; a coleta também grava aqui
 test/      testes automáticos
 docs/      guia completo e imagens
+instalador/ programa do Windows e instalador
 ```
 
 ## Antes de confiar nos números

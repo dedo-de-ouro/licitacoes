@@ -1,10 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { carregar } from './coletar.js';
+import { acharPncp } from './coletar.js';
 import { baixarDocumentos } from './documentos.js';
 import { analisar, estimar, explicarErro } from './ia.js';
+import { GRAVADOS } from './pastas.js';
 import { detalhar } from './pncp.js';
 
-const PASTA = new URL('../dados/analises/', import.meta.url);
+const PASTA = new URL('analises/', GRAVADOS);
 const tarefas = new Map(); // chave -> { estado, mensagem, ... }
 let preparado = null; // só o último conjunto de documentos fica na memória
 
@@ -29,7 +30,7 @@ function rodar(chave, mensagem, trabalho) {
 
 async function documentosDe(ref, chave, t) {
   if (preparado?.chave === chave) return preparado;
-  const licitacao = carregar().licitacoes.find((l) => l.pncp && l.pncp.cnpj === ref.cnpj && l.pncp.ano === ref.ano && l.pncp.seq === ref.seq);
+  const licitacao = acharPncp(ref);
   if (!licitacao) throw new Error('Licitação não está mais entre as abertas.');
   const { arquivos } = await detalhar(ref);
   preparado = { chave, licitacao, ...await baixarDocumentos(arquivos, (m) => { t.mensagem = m; }) };

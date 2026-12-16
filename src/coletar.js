@@ -4,10 +4,11 @@ import { coletarPncp } from './pncp.js';
 import { coletarDomsc } from './domsc.js';
 import { converterAto } from './classificar.js';
 import * as municipios from './municipios.js';
+import { GRAVADOS } from './pastas.js';
 import { unir } from './unir.js';
 import { ESTADOS } from '../public/estados.js';
 
-const arq = (nome) => new URL(`../dados/${nome}.json`, import.meta.url);
+const arq = (nome) => new URL(`${nome}.json`, GRAVADOS);
 const ler = (nome, padrao) => (existsSync(arq(nome)) ? JSON.parse(readFileSync(arq(nome), 'utf8')) : padrao);
 function gravar(nome, dados) {
   const tmp = arq(`${nome}.tmp`);
@@ -24,6 +25,15 @@ export function carregar(uf = 'SC', agora = Date.now()) {
   const doDiario = Object.values(dom.atos).map((a) => converterAto(a, municipios)).filter(Boolean);
   const abertas = unir(pncp.itens, doDiario).filter((l) => !l.prazo || Date.parse(l.prazo) > agora);
   return { licitacoes: abertas, atualizado: { pncp: pncp.quando, domsc: dom.quando }, arquivosDomsc: Object.keys(dom.arquivos).length };
+}
+
+/** Procura uma licitação do PNCP em todos os estados já coletados. */
+export function acharPncp({ cnpj, ano, seq }, agora = Date.now()) {
+  for (const uf of Object.keys(ESTADOS)) {
+    const l = existsSync(arq(arquivoPncp(uf))) && carregar(uf, agora).licitacoes.find((x) => x.pncp && x.pncp.cnpj === cnpj && x.pncp.ano === ano && x.pncp.seq === seq);
+    if (l) return l;
+  }
+  return null;
 }
 
 /** Uma fonte fora do ar não impede a outra. */

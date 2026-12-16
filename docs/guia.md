@@ -15,6 +15,23 @@ npm test
 
 Em Santa Catarina, a primeira coleta leva cerca de 10 a 15 minutos, porque o portal do CIGA pede 10 segundos entre acessos. As seguintes leem só os arquivos novos. Para mudar quantos dias do diário são lidos: `npm run coletar -- SC 30`.
 
+## Instalador do Windows
+
+`npm run instalador` cria `saida/Licitacoes-<versão>-instalador.exe`. A versão vem do `package.json`.
+
+Para gerar, precisa de Windows de 64 bits, Node x64 e Inno Setup 6 (`winget install JRSoftware.InnoSetup`). O Node que vai no instalador é o mesmo que roda o comando; ao trocar de versão, atualize também `instalador/node-LICENSE.txt`.
+
+- **No computador do cliente**: Windows 10 ou 11 de 64 bits. Instala só para o usuário, sem senha de administrador, e o Node vai junto.
+- **Ao abrir**: liga o servidor sem janela, abre o navegador padrão e deixa um ícone ao lado do relógio. Fechar a aba não fecha o app; use o ícone.
+- **Endereço**: `http://localhost:47173`. Se a porta estiver ocupada, usa a próxima livre, até 47182. Nesse caso os filtros e custos, que ficam no navegador, aparecem vazios até a porta voltar.
+- **Dados**: `%LOCALAPPDATA%\Licitacoes`, com banco, coletas, análises, chave da IA e `registro.txt` (mensagens de erro, útil no suporte). O menu do ícone abre essa pasta.
+- **Atualizar**: rode o instalador novo por cima. Ele fecha o app e mantém os dados.
+- **Remover**: pergunta se apaga os dados; o padrão é manter.
+- **Código**: fica legível dentro da pasta instalada.
+- **Sem assinatura digital**: o Windows mostra o aviso "O Windows protegeu o computador" a quem baixar. Para reduzir isso, assine `Licitacoes.exe` e o instalador com um certificado de código.
+
+O instalador só leva os arquivos listados em `instalador/gerar.mjs`: nunca o banco, a chave ou o `.env` deste computador. Para testar sem mexer nos seus dados, defina `PASTA_DADOS` com outra pasta antes de abrir; `SEM_NAVEGADOR=1` não abre o navegador.
+
 ## Estado
 
 O estado das licitações fica no topo, ao lado do título. O da empresa fica em "Editar" e pode ser outro: as distâncias saem sempre da cidade da empresa, mesmo quando ela é de fora do estado escolhido.

@@ -9,7 +9,8 @@
   "scripts": {
     "start": "node src/servidor.js",
     "coletar": "node src/coletar.js",
-    "test": "node --test"
+    "test": "node --test",
+    "instalador": "node instalador/gerar.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0"
