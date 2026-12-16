@@ -1,4 +1,6 @@
 import { painelAnalise } from './analise.js';
+import { api, pedirConta } from './conta.js';
+import { barraDeAbas, comDetalhe } from './detalhes.js';
 import { $, botao, el, icone, linkFora, plural, reais, recado } from './dom.js';
 import { ESTADOS } from './estados.js';
 import { ligarValor, posicionarJanelas, textoValor } from './filtros.js';
@@ -165,7 +167,8 @@ function cartao({ l, a }) {
     el('span', { className: 'resumo-cartao' },
       el('span', { className: valorReal(l) === null ? 'suave' : 'valor', textContent: valorCurto(l) }),
       el('span', { className: a.dias !== null && a.dias < 3 ? 'urgente' : 'suave', textContent: faltam(a.dias) || 'Prazo não identificado' }),
-      EXIGENCIA[a.facil.nivel] && el('span', { className: `selo ${a.facil.nivel === 'facil' ? 'bom' : 'neutro'}`, textContent: EXIGENCIA[a.facil.nivel] }))));
+      EXIGENCIA[a.facil.nivel] && el('span', { className: `selo ${a.facil.nivel === 'facil' ? 'bom' : 'neutro'}`, textContent: EXIGENCIA[a.facil.nivel] }),
+      minhas.has(l.id) && el('span', { className: 'salva' }, icone('salva'), 'Salva'))));
 }
 
 /* ---------- detalhe ---------- */
@@ -210,44 +213,46 @@ function mostrar(x) {
       fato('Enviar proposta até', l.prazo ? dataLimite(l.prazo) : 'Não identificado', a.dias !== null && a.dias < 3 ? 'urgente' : '', faltam(a.dias)),
       fato('Local', l.municipio ?? 'Não identificado', '', a.km ? linkFora(percurso(a), rota(l.municipio)) : percurso(a)),
       fato('Para atender', exigencia[0], exigencia[1], 'Estimativa')),
-    el('div', { className: 'botoes portais' }, Object.entries(l.links).map(([nome, href]) => linkFora(nome, href))),
-    l.pncp && barraDeAbas(l, a, corpo), corpo,
+    el('div', { className: 'botoes portais' }, botaoSalvar(l), Object.entries(l.links).map(([nome, href]) => linkFora(nome, href))),
+    l.pncp && barraDeAbas(abasDe(l, a), aba, corpo, (id) => { aba = id; }), corpo,
   ];
   d.replaceChildren(...partes.filter(Boolean));
   if (!l.pncp) corpo.replaceChildren(abaResumo(l, a));
 }
 
-function barraDeAbas(l, a, corpo) {
-  const abas = [
-    ['resumo', 'Resumo', () => abaResumo(l, a)],
-    ['itens', 'Itens e preços', () => comDetalhe(l, (d) => painelItens(l.id, d.itens, { registro: /registros? de pre[cç]o/i.test(`${l.objeto} ${l.complemento ?? ''}`), uf: vista.uf, ufEmpresa: empresa()?.uf }))],
-    ['edital', 'Edital com IA', () => painelAnalise(l.pncp, () => perfil.descricao)],
-  ];
-  const trocar = (n, focar) => {
-    aba = abas[n][0];
-    [...barra.children].forEach((b, i) => { b.ariaSelected = String(i === n); b.tabIndex = i === n ? 0 : -1; });
-    corpo.replaceChildren(abas[n][2]());
-    if (focar) barra.children[n].focus();
-  };
-  const barra = el('div', { className: 'abas', role: 'tablist' }, abas.map(([, nome], n) => el('button', { type: 'button', role: 'tab', textContent: nome, onclick: () => trocar(n) })));
-  barra.onkeydown = (ev) => {
-    const passo = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
-    if (passo) trocar((abas.findIndex(([id]) => id === aba) + passo + abas.length) % abas.length, true);
-  };
-  trocar(abas.findIndex(([id]) => id === aba));
-  return barra;
-}
+const abasDe = (l, a) => [
+  ['resumo', 'Resumo', () => abaResumo(l, a)],
+  ['itens', 'Itens e preços', () => comDetalhe(l, (d) => painelItens(l.id, d.itens, { registro: /registros? de pre[cç]o/i.test(`${l.objeto} ${l.complemento ?? ''}`), uf: vista.uf, ufEmpresa: empresa()?.uf }))],
+  ['edital', 'Edital com IA', () => painelAnalise(l.pncp, () => perfil.descricao)],
+];
 
-const detalhes = new Map();
-function comDetalhe(l, montar) {
-  const caixa = el('div', {}, el('p', { className: 'suave carregando', textContent: 'Carregando…' }));
-  const chave = `${l.pncp.cnpj}/${l.pncp.ano}/${l.pncp.seq}`;
-  if (!detalhes.has(chave)) detalhes.set(chave, fetch(`/api/detalhe/${chave}`).then(async (r) => { const d = await r.json(); if (!r.ok) throw new Error(d.erro); return d; }));
-  detalhes.get(chave).then((d) => caixa.replaceChildren(montar(d)), () => {
-    detalhes.delete(chave);
-    caixa.replaceChildren(el('p', { className: 'aviso', textContent: 'O PNCP não respondeu agora.' }), botao('Tentar de novo', () => caixa.replaceWith(comDetalhe(l, montar))));
-  });
-  return caixa;
+/* ---------- salvar ---------- */
+
+let minhas = new Set();
+async function lerMinhas() {
+  try { minhas = new Set((await api('/api/conta')).usuario ? await api('/api/minhas/ids') : []); } catch { /* a busca funciona sem conta */ }
+  $('quantas-minhas').textContent = minhas.size ? ` (${minhas.size})` : '';
+}
+function botaoSalvar(l) {
+  if (minhas.has(l.id)) return el('a', { href: `/minhas#${encodeURIComponent(l.id)}`, className: 'como-botao salvar' }, icone('salva'), 'Salva. Abrir a ficha');
+  const b = el('button', { type: 'button', className: 'principal salvar' }, icone('salvar'), 'Salvar');
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      let s;
+      const salvar = () => api(`/api/minhas?uf=${vista.uf}`, { metodo: 'POST', corpo: { id: l.id } });
+      try { b.lastChild.textContent = 'Salvando…'; s = await salvar(); } catch (e) {
+        if (e.status !== 401) throw e;
+        if (!await pedirConta('A conta guarda suas licitações neste computador.')) return;
+        s = await salvar();
+      }
+      await lerMinhas();
+      minhas.add(s.id);
+      recado('Salva em Minhas licitações, com os dados do processo.', { texto: 'Abrir a ficha', fazer: () => { location.href = `/minhas#${encodeURIComponent(s.id)}`; } });
+      desenhar();
+    } catch (e) { recado(e.status ? e.message : 'Não deu para salvar. Veja se o app está rodando.'); } finally { if (b.isConnected) b.replaceWith(botaoSalvar(l)); }
+  };
+  return b;
 }
 
 function abaResumo(l, a) {
@@ -461,7 +466,8 @@ const falhou = (e) => {
 };
 $('lista').replaceChildren(...esperas());
 try {
-  await carregar();
+  await Promise.all([carregar(), lerMinhas()]);
+  desenhar();
   navegar();
   acompanhar();
 } catch (e) {

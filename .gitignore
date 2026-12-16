@@ -5,3 +5,7 @@ dados/rotas/
 dados/analises/
 node_modules/
 .env
+# Contas e licitações salvas
+dados/*.db*
+# Chave da IA
+dados/ia.json*

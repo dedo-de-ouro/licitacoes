@@ -218,11 +218,11 @@ export function painelItens(id, itens, { registro = false, uf = 'SC', ufEmpresa 
       el('p', { className: 'suave', textContent: `${l.observacao ? `${l.observacao} ` : ''}Pesquisa de ${new Date(l.quando).toLocaleDateString('pt-BR')}, ${dolar(l.custo)}. Confirme preço e frete na loja.` }));
     } else if (l?.buscando) caixa.append(el('p', { className: 'suave carregando', textContent: 'A IA está pesquisando lojas. Leva cerca de um minuto…' }));
     else {
-      if (l?.erro) caixa.append(el('p', { className: 'aviso', textContent: l.erro }));
+      if (l?.erro) caixa.append(el('p', { className: 'aviso' }, l.erro, l.semChave && ' ', l.semChave && el('a', { href: '/ia', textContent: 'Cadastrar a chave' })));
       caixa.append(el('div', { className: 'botoes' }, linkFora('Google Shopping', `https://www.google.com/search?udm=28&q=${q}`), linkFora('Mercado Livre', `https://lista.mercadolivre.com.br/${q}`), linkFora('Buscapé', `https://www.buscape.com.br/search?q=${q}`)),
         el('div', { className: 'botoes' }, botao('Pesquisar lojas com IA', async () => {
           i.lojas = { buscando: true }; desenharItem(n);
-          try { i.lojas = await post(`/api/lojas?uf=${ufEmpresa}`, { descricao: i.descricao, unidade: i.unidade }); } catch (erro) { i.lojas = { erro: erro.codigo === 'sem_credencial' ? 'A pesquisa com IA precisa da chave da API. O passo a passo está na aba Edital com IA.' : erro.message }; }
+          try { i.lojas = await post(`/api/lojas?uf=${ufEmpresa}`, { descricao: i.descricao, unidade: i.unidade }); } catch (erro) { i.lojas = { erro: erro.message, semChave: erro.codigo === 'sem_credencial' }; }
           e.redesenhar(n);
         }), el('span', { className: 'suave', textContent: 'Cobrado na sua conta da API. Estimativa: até US$ 0,60 por item.' })));
     }

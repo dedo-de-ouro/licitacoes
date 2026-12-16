@@ -68,3 +68,6 @@ export function limpar(chave) {
   if (['erro', 'estimada'].includes(tarefas.get(chave)?.estado)) tarefas.delete(chave);
   return situacao(chave);
 }
+
+/** Com outra chave ou outro modelo, erros e custos calculados antes deixam de valer. */
+export const limparTodas = () => [...tarefas.keys()].forEach(limpar);

@@ -22,6 +22,7 @@
 - **Calcula a distância por estrada** da cidade da empresa até a da licitação, em km e em tempo de viagem.
 - **Compara os preços** do edital com o que o governo já pagou pelo mesmo tipo de item.
 - **Calcula o lucro** com seu custo, imposto, frete e desconto no lance.
+- **Guarda as que interessam** em "Minhas licitações", com uma ficha completa: processo, datas, proposta, documentos e anotações.
 - **Lê o edital com IA** (opcional e pago) e lista exigências, prazos e riscos, com a página de cada um.
 
 ### Quanto dá para lucrar
@@ -36,6 +37,12 @@ Escolha pelo km, pelo tempo de viagem ou cadastre as cidades em que quer partici
 
 <img src="docs/imagens/cidades.webp" alt="Mapa com zoom e seis cidades cadastradas, cada uma com a distância e o número de licitações" width="100%">
 
+### Minhas licitações
+
+Abra uma licitação e toque em **Salvar**. A ficha já vem com o que o portal informa: processo, modalidade, modo de disputa, critério e prazo. Você completa o resto, acompanha a etapa (da análise ao resultado) e vê as próximas datas de todas juntas. Também dá para cadastrar à mão uma licitação de outro portal.
+
+Para salvar, crie uma conta com usuário e senha. Ela fica só no seu computador.
+
 ### No celular e no tema escuro
 
 <p align="center">
@@ -48,7 +55,7 @@ A tela se adapta à largura do celular. Por enquanto, o app só abre no computad
 
 ## Como usar
 
-Precisa do [Node.js](https://nodejs.org/) 22 ou mais novo.
+Precisa do [Node.js](https://nodejs.org/) 22.16 ou mais novo.
 
 ```sh
 git clone https://github.com/dedo-de-ouro/licitacoes.git
@@ -78,11 +85,11 @@ A primeira busca leva de 1 a 10 minutos na maioria dos estados. Em Santa Catarin
 
 O resto do app funciona sem isso. Para ligar, use a API da Anthropic, que é cobrada por uso:
 
-1. Copie `.env.example` para `.env`.
-2. Cole no `.env` uma chave criada em [platform.claude.com](https://platform.claude.com/keys/api-keys).
-3. Reinicie o app.
+1. Abra a página **IA**, no topo do app.
+2. Siga a aba **Como conseguir a chave**.
+3. Cole a chave em **Minha chave** e clique em **Salvar e testar**.
 
-O custo aproximado aparece antes de cada análise, que só começa depois que você confirma. O `.env` não vai para o Git. Veja o que é enviado no [guia](docs/guia.md#leitura-do-edital-por-ia).
+Ali também se escolhe o modelo do Claude. O custo aproximado aparece antes de cada análise, que só começa depois que você confirma. A chave fica protegida no computador e não vai para o Git. Veja o que é enviado no [guia](docs/guia.md#leitura-do-edital-por-ia).
 
 </details>
 
@@ -107,11 +114,11 @@ flowchart LR
 
 ## Por dentro
 
-JavaScript puro, sem framework e sem etapa de build. A única dependência é o SDK da Anthropic, usado na parte de IA.
+JavaScript puro, sem framework e sem etapa de build. O banco é o SQLite que já vem no Node. A única dependência é o SDK da Anthropic, usado na parte de IA.
 
 ```text
-src/       servidor, coleta, preços, rotas e leitura do edital
-public/    a tela: lista, mapa, filtros e conta de lucro
+src/       servidor, banco, coleta, preços, rotas e leitura do edital
+public/    a tela: busca, mapa, conta de lucro e Minhas licitações
 dados/     mapas, municípios e catálogo; a coleta também grava aqui
 test/      testes automáticos
 docs/      guia completo e imagens

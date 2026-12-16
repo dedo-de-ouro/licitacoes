@@ -1,15 +1,25 @@
 import Anthropic from '@anthropic-ai/sdk';
 
 // Preço em US$ por milhão de tokens. O Haiku 5.5 cobra mais acima de 100 mil tokens de entrada.
-const MODELOS = {
+export const MODELOS = {
   'claude-opus-5-5': () => [4, 20],
   'claude-sonnet-5-5': () => [2, 10],
   'claude-haiku-5-5': (entrada) => (entrada > 100_000 ? [0.5, 2.5] : [0.1, 0.5]),
 };
 const SAIDA_TIPICA = 10_000;
 
+// A tela da IA manda; sem escolha nela, valem o .env e o padrão.
+let escolhido, lerChave = async () => undefined;
+export const usarModelo = (m) => { escolhido = m; };
+export const usarChave = (ler) => { lerChave = ler; };
+/** Cliente com a chave cadastrada no app. Sem ela, o SDK procura no .env e no login da CLI. */
+export async function conectar(chave) {
+  const apiKey = chave ?? await lerChave();
+  return new Anthropic(apiKey ? { apiKey } : {});
+}
+
 export function modelo() {
-  const m = process.env.MODELO_IA || 'claude-opus-5-5';
+  const m = escolhido || process.env.MODELO_IA || 'claude-opus-5-5';
   if (!MODELOS[m]) throw new Error(`MODELO_IA inválido: ${m}. Use ${Object.keys(MODELOS).join(', ')}.`);
   return m;
 }
@@ -83,8 +93,20 @@ export function montarPedido({ licitacao: l, documentos, empresa }) {
   };
 }
 
+// Se um filtro de segurança recusar o pedido por engano, a própria API tenta outro modelo. O Haiku não tem isso.
+export const reserva = () => (modelo() === 'claude-haiku-5-5' ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
+
+/** Confere a chave e o acesso ao modelo, sem custo. */
+export const conferir = async (cliente) => cliente.models.retrieve(modelo());
+/** Pergunta mínima, paga, que mostra se há crédito. */
+export async function perguntar(cliente) {
+  cliente ??= await conectar();
+  await cliente.messages.create({ model: modelo(), max_tokens: 16, messages: [{ role: 'user', content: 'Responda só: ok' }] });
+}
+
 /** Contagem exata e gratuita; nada é analisado ainda. */
-export async function estimar(dados, cliente = new Anthropic()) {
+export async function estimar(dados, cliente) {
+  cliente ??= await conectar();
   const { input_tokens: entrada } = await cliente.messages.countTokens(montarPedido(dados));
   return { modelo: modelo(), entrada, custo: custo(entrada, SAIDA_TIPICA) };
 }
@@ -92,14 +114,13 @@ export async function estimar(dados, cliente = new Anthropic()) {
 export const PRECO_BUSCA = 0.01; // US$ por busca na web
 export class ErroDeAnalise extends Error {}
 
-export async function analisar(dados, cliente = new Anthropic()) {
+export async function analisar(dados, cliente) {
+  cliente ??= await conectar();
   const fluxo = cliente.beta.messages.stream({
     ...montarPedido(dados),
     max_tokens: 64_000,
     output_config: { effort: 'high', format: { type: 'json_schema', schema: ESQUEMA } },
-    // Se um filtro de segurança recusar o pedido por engano, a própria API tenta outro modelo.
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
+    ...reserva(),
   });
   const r = await fluxo.finalMessage();
   if (r.stop_reason === 'refusal') throw new ErroDeAnalise('O modelo recusou analisar estes documentos.');
@@ -114,12 +135,15 @@ export async function analisar(dados, cliente = new Anthropic()) {
 
 /** Traduz erros da API para algo que o usuário possa resolver. */
 export function explicarErro(e) {
-  if (e instanceof ErroDeAnalise) return { codigo: 'analise', mensagem: e.message };
-  if (e instanceof Anthropic.CredentialsError) return { codigo: 'sem_credencial', mensagem: 'Falta conectar o app à API da Anthropic.' };
-  if (e instanceof Anthropic.AuthenticationError) return { codigo: 'sem_credencial', mensagem: 'A API recusou a chave ou o login configurado.' };
+  if (e instanceof ErroDeAnalise) return { codigo: e.codigo ?? 'analise', mensagem: e.message };
+  if (e instanceof Anthropic.CredentialsError) return { codigo: 'sem_credencial', mensagem: 'Para usar a IA, cadastre a sua chave do Claude.' };
+  if (e instanceof Anthropic.AuthenticationError) return { codigo: 'sem_credencial', mensagem: 'A Anthropic recusou a chave. Ela pode ter vencido ou sido apagada.' };
   if (e instanceof Anthropic.PaymentRequiredError || (e instanceof Anthropic.BadRequestError && /credit balance/i.test(e.message))) {
     return { codigo: 'sem_saldo', mensagem: 'A conta da API está sem créditos. Adicione em platform.claude.com, na área de cobrança.' };
   }
+  if (e instanceof Anthropic.BadRequestError && /usage limits/i.test(e.message)) return { codigo: 'limite_mes', mensagem: 'O limite de gasto que você definiu na Anthropic foi atingido. Aumente o limite ou espere o próximo mês.' };
+  if (e instanceof Anthropic.PermissionDeniedError) return { codigo: 'sem_permissao', mensagem: 'Esta chave não tem permissão para usar a IA. Crie outra ou fale com quem administra a conta.' };
+  if (e instanceof Anthropic.NotFoundError) return { codigo: 'sem_modelo', mensagem: 'Esta chave não tem acesso ao modelo escolhido. Escolha outro modelo ou crie outra chave.' };
   if (e instanceof Anthropic.ContentTooLargeError || (e instanceof Anthropic.BadRequestError && /too long|pdf pages/i.test(e.message))) return { codigo: 'grande', mensagem: 'Os documentos passam do tamanho que a API aceita.' };
   if (e instanceof Anthropic.RateLimitError) return { codigo: 'limite', mensagem: 'Limite de uso da API atingido. Espere um minuto e tente de novo.' };
   if (e instanceof Anthropic.APIConnectionError) return { codigo: 'rede', mensagem: 'Não foi possível falar com a API. Verifique a internet.' };

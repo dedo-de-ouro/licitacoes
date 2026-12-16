@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#083d2f">
+<title>Minhas licitações</title>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="minhas.js"></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-voltar" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5"/></symbol>
+  <symbol id="i-fora" viewBox="0 0 24 24"><path d="M13.5 5H19v5.5M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-sim" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-atencao" viewBox="0 0 24 24"><path d="M12 8v5M12 16.2v.1"/><circle cx="12" cy="12" r="8.5"/></symbol>
+  <symbol id="i-abrir" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-fechar" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></symbol>
+</svg>
+
+<header class="topo">
+  <h1>Licitações</h1>
+  <nav class="paginas" aria-label="Páginas"><a href="/">Buscar</a><a href="/minhas" aria-current="page">Minhas licitações</a><a href="/ia">IA</a></nav>
+  <p id="quem" class="quem"></p>
+  <button id="sair" type="button" hidden>Sair</button>
+</header>
+<p id="erros" role="alert" hidden></p>
+
+<div class="barra" hidden>
+  <div id="grupos" class="segmentos" role="group" aria-label="Quais mostrar"></div>
+  <label class="busca"><svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg><input id="texto" type="search" placeholder="Objeto, órgão, cidade ou processo" aria-label="Buscar nas salvas"></label>
+  <button id="nova" type="button"><svg class="icone" aria-hidden="true"><use href="#i-mais"/></svg>Cadastrar outra</button>
+</div>
+
+<main class="paineis">
+  <section class="lado" aria-label="Licitações salvas">
+    <div class="cabeca-lista" hidden><p role="status"><strong id="contagem"></strong></p></div>
+    <ol id="lista"></ol>
+    <div id="vazio" class="vazio" hidden></div>
+  </section>
+  <section id="direita" class="direita">
+    <div id="agenda" class="agenda"></div>
+    <article id="detalhe" class="detalhe" aria-label="Licitação escolhida" tabindex="-1"></article>
+  </section>
+</main>
+<div id="recado" class="recado" role="status" hidden></div>
+</body>
+</html>

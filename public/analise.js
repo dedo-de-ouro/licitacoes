@@ -57,10 +57,7 @@ export function painelAnalise({ cnpj, ano, seq }, lerEmpresa) {
     ],
     erro: (s) => [
       el('p', { className: 'aviso', textContent: s.mensagem }),
-      s.codigo === 'sem_credencial' && el('ol', {},
-        el('li', {}, 'Crie uma chave em ', el('a', { href: 'https://platform.claude.com/keys/api-keys', target: '_blank', rel: 'noopener noreferrer', textContent: 'platform.claude.com' }), '. A conta da API é separada do plano do Claude.'),
-        el('li', { textContent: 'Na pasta do projeto, copie .env.example para .env e cole a chave nele.' }),
-        el('li', { textContent: 'Reinicie o app.' })),
+      s.codigo === 'sem_credencial' && el('p', {}, el('a', { href: '/ia', className: 'como-botao', textContent: 'Cadastrar a chave' })),
       deFora(s.fora),
       el('div', { className: 'botoes' }, botao('Tentar de novo', () => chamar('preparar')), botao('Voltar', () => chamar('limpar'))),
     ],

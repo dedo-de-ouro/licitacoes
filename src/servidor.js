@@ -1,27 +1,33 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { carregar, coletar } from './coletar.js';
 import { detalhar } from './pncp.js';
 import { estradas } from './estradas.js';
 import { todos } from './municipios.js';
 import { ESTADOS } from '../public/estados.js';
-import { iniciar, limpar, preparar, situacao } from './analises.js';
+import { iniciar, limpar, limparTodas, preparar, situacao } from './analises.js';
 import { explicarErro } from './ia.js';
 import { precosEmLojas } from './lojas.js';
 import { precosPagos } from './precos.js';
+import { abrirBanco } from './banco.js';
+import { atender } from './minhas.js';
+import { abrirChave, atenderIA } from './chave.js';
 
 try { process.loadEnvFile(new URL('../.env', import.meta.url)); } catch { /* .env é opcional */ }
 
 const PORTA = Number(process.env.PORT) || 4173;
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 const FONTE = 'overpass.woff2';
-const ESTATICOS = new Set(['index.html', 'app.js', 'nota.js', 'analise.js', 'precos.js', 'lucro.js', 'dom.js', 'mapa.js', 'filtros.js', 'estados.js', 'estilo.css']);
+const ESTATICOS = new Set(['index.html', 'app.js', 'nota.js', 'analise.js', 'precos.js', 'lucro.js', 'dom.js', 'mapa.js', 'filtros.js', 'estados.js', 'estilo.css', 'minhas.html', 'minhas.js', 'ficha.js', 'conta.js', 'detalhes.js', 'ia.html', 'ia.js']);
+const banco = abrirBanco(process.env.BANCO || fileURLToPath(new URL('../dados/licitacoes.db', import.meta.url)));
+const chaveIA = abrirChave(process.env.ARQUIVO_IA || fileURLToPath(new URL('../dados/ia.json', import.meta.url)));
 // Uma coleta por vez. Pedir outro estado durante uma coleta entra na fila.
 const coleta = { uf: null, mensagem: '', fila: [], erros: {} };
 const detalhes = new Map();
 
-const json = (res, dados, status = 200) => {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
+const json = (res, dados, status = 200, cabecalhos = {}) => {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cabecalhos });
   res.end(JSON.stringify(dados));
 };
 
@@ -56,6 +62,10 @@ createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     const uf = url.searchParams.get('uf') ?? 'SC';
     if (!Object.hasOwn(ESTADOS, uf)) return json(res, { erro: 'Estado não encontrado' }, 404);
+    const minha = await atender(banco, req, url, uf, lerCorpo);
+    if (minha) return json(res, minha.dados, minha.status, minha.cabecalhos);
+    const daIA = await atenderIA(chaveIA, req, url, lerCorpo, limparTodas);
+    if (daIA) return json(res, daIA.dados, daIA.status);
     if (url.pathname === '/api/municipios') return json(res, todos);
     if (url.pathname === '/api/licitacoes') return json(res, carregar(uf));
     if (url.pathname === '/api/mapa') return json(res, JSON.parse(await readFile(new URL(`../dados/mapas/${uf}.json`, import.meta.url), 'utf8')));
@@ -93,12 +103,13 @@ createServer(async (req, res) => {
       if (url.pathname === '/api/precos') return json(res, await precosPagos(pedido));
       try { return json(res, await precosEmLojas(pedido)); } catch (e) { return json(res, { erro: explicarErro(e).mensagem, codigo: explicarErro(e).codigo }, 502); }
     }
-    const nome = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+    const nome = ({ '/': 'index.html', '/minhas': 'minhas.html', '/ia': 'ia.html' })[url.pathname] ?? url.pathname.slice(1);
     if (!ESTATICOS.has(nome)) return json(res, { erro: 'Não encontrado' }, 404);
     const corpo = await readFile(new URL(`../public/${nome}`, import.meta.url));
     res.writeHead(200, { 'content-type': `${TIPOS[nome.split('.').pop()]}; charset=utf-8`, 'cache-control': 'no-store' });
     res.end(corpo);
   } catch (e) {
+    if (e.status) return json(res, { erro: e.message }, e.status);
     console.error(e);
     json(res, { erro: e.message }, 502);
   }

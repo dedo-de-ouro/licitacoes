@@ -4,7 +4,7 @@ Como cada parte funciona, as regras por trás dos números e os limites. Para co
 
 ## Usar
 
-Precisa do Node 22 ou mais novo.
+Precisa do Node 22.16 ou mais novo.
 
 ```
 npm install        # só na primeira vez
@@ -73,16 +73,48 @@ lucro = preço no lance − custo − imposto sobre a venda − frete e outros g
 
 `node gerar-catalogo.mjs` atualiza a lista de categorias em `dados/catalogo.json`.
 
+## Minhas licitações
+
+Salvar guarda uma cópia da licitação, porque os portais tiram da lista as que encerram. Nas do PNCP, o app busca também modo de disputa, critério de julgamento, base legal, registro de preços e reserva para ME e EPP. Se o portal não responder, salva com o que já tem.
+
+- Tudo o que você digita é salvo sozinho. Se falhar, a tela avisa e guarda o texto até dar certo.
+- A lista mostra primeiro o que tem data mais próxima. Em vermelho, o que vence em menos de 3 dias.
+- "Ganhei", "Perdi" e "Desisti" tiram a licitação das próximas datas.
+- O app avisa quando um documento vence antes do dia da disputa.
+- Tirar da lista dá para desfazer. Salvar de novo em até 30 dias também traz a ficha de volta.
+- Os campos da ficha ficam em `public/ficha.js`.
+- Os custos da conta de lucro ainda ficam no navegador, não no banco.
+
+### Conta e banco
+
+As contas e as fichas ficam em `dados/licitacoes.db`, um banco SQLite. A variável `BANCO` muda o lugar. Para fazer cópia de segurança, feche o app e copie esse arquivo; ele não vai para o Git.
+
+- Cada conta vê só as suas licitações. A sessão dura 30 dias.
+- A senha é guardada embaralhada (scrypt), e cinco erros seguidos bloqueiam aquele usuário por um minuto.
+- Não há e-mail para recuperar a senha. Vale o código que aparece ao criar a conta; ele serve uma vez e é trocado por outro.
+- As fichas não são criptografadas: quem tiver acesso ao arquivo do banco consegue lê-las. A senha separa as pessoas dentro do app, não protege o computador.
+
 ## Leitura do edital por IA
 
 Na aba "Edital com IA" de uma licitação que está no PNCP, o app baixa os documentos, mostra o custo aproximado e só analisa depois que você confirma. O resultado traz exigências, prazos, riscos e condições, cada um com documento, página e trecho. Fica salvo em `dados/analises/`; abrir de novo não gera cobrança.
 
-Para conectar à API da Anthropic, use um dos dois (a conta da API é separada do plano do Claude):
+### Chave e modelo
+
+A página **IA** guarda a chave da API da Anthropic e o modelo. A aba "Como conseguir a chave" ensina a criar a conta, pôr créditos, limitar o gasto e criar a chave.
+
+- O app testa a chave antes de salvar. Se a Anthropic recusar, nada muda. O teste faz uma pergunta curta, que custa menos de US$ 0,01 e mostra se há crédito.
+- A chave fica em `dados/ia.json` e não aparece de novo na tela, só os 4 últimos caracteres. A variável `ARQUIVO_IA` muda o lugar.
+- No Windows, ela é criptografada pelo sistema (DPAPI) e só abre no mesmo computador e usuário. Isso não protege contra outro programa rodando nesse usuário. Em outros sistemas, fica sem criptografia, em arquivo que só o usuário lê.
+- É uma chave por computador: vale para todas as contas do app, e qualquer pessoa que use o app ali pode trocá-la.
+
+Para desenvolver, também servem estas opções, usadas só quando não há chave cadastrada na página:
 
 - entre com `ant auth login`, se tiver a [CLI da Anthropic](https://github.com/anthropics/anthropic-cli/releases); ou
 - copie `.env.example` para `.env` e cole uma chave criada em [platform.claude.com](https://platform.claude.com/keys/api-keys).
 
-Reinicie o app depois. O modelo padrão é o Claude Opus 5.5; `MODELO_IA` no `.env` troca por um mais barato. Se um filtro de segurança recusar o pedido, a API tenta outro modelo sozinha (`fallbacks` em `src/ia.js`).
+Nesses dois casos, reinicie o app. O modelo padrão é o Claude Opus 5.5; `MODELO_IA` no `.env` vale enquanto nenhum for escolhido na página. Se um filtro de segurança recusar o pedido, a API tenta outro modelo sozinha (`reserva` em `src/ia.js`), menos no Haiku, que não tem esse recurso.
+
+`node apoio/app-de-teste.mjs <pasta>` abre uma cópia do app com a API simulada, sem custo e sem tocar nos seus dados.
 
 O que vai para a Anthropic: os documentos públicos da licitação, os dados do portal e o texto de "Sobre a empresa". Na pesquisa de lojas, só a descrição e a unidade do item.
 

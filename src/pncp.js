@@ -71,3 +71,19 @@ export async function detalhar({ cnpj, ano, seq }) {
     arquivos: arquivos.filter((a) => a.statusAtivo && linkSeguro(a.url)).map((a) => ({ titulo: a.titulo, tipo: a.tipoDocumentoNome, url: a.url })),
   };
 }
+
+/** Dados do processo que a busca não traz. Os nomes são os campos da ficha. */
+export async function completar({ cnpj, ano, seq }) {
+  const ler = async (u) => (await buscar(u, { tentativas: 1, tempo: 7_000 })).json();
+  const [c, itens] = await Promise.all([
+    ler(`${API}/consulta/v1/orgaos/${cnpj}/compras/${ano}/${seq}`),
+    ler(`${API}/pncp/v1/orgaos/${cnpj}/compras/${ano}/${seq}/itens?pagina=1&tamanhoPagina=50`).catch(() => []),
+  ]);
+  const criterios = [...new Set(itens.map((i) => i.criterioJulgamentoNome).filter(Boolean))];
+  const exclusivos = itens.filter((i) => /exclusiva/i.test(i.tipoBeneficioNome ?? '')).length;
+  return {
+    ...(c.processo && { processo: c.processo }), modo: c.modoDisputaNome, criterio: criterios.length === 1 ? criterios[0] : null, registro: c.srp ? 'Sim' : 'Não',
+    reserva: !itens.length ? null : exclusivos === itens.length ? 'Sim, exclusiva' : exclusivos ? 'Parte dos itens' : null,
+    legal: c.amparoLegal?.nome, portal: c.usuarioNome,
+  };
+}

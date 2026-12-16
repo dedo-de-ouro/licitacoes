@@ -1,7 +1,6 @@
 // Preço de venda em lojas, com a busca na web do Claude. Usa a API paga.
-import Anthropic from '@anthropic-ai/sdk';
 import { ESTADOS } from '../public/estados.js';
-import { ErroDeAnalise, PRECO_BUSCA, custo, modelo } from './ia.js';
+import { ErroDeAnalise, PRECO_BUSCA, conectar, custo, modelo, reserva } from './ia.js';
 
 const campos = {
   loja: { type: 'string' },
@@ -29,16 +28,17 @@ const SISTEMA = `Você pesquisa preços de venda no Brasil para uma empresa mont
 Registre só preços que aparecem nos resultados da busca, com o endereço da página de onde vieram. Prefira fornecedores de atacado ou para empresas quando houver. Se o item pedido não aparecer, registre o equivalente mais próximo e diga o que muda. Sem preço confiável, registre a lista vazia e explique em observacao.`;
 
 const guardados = new Map();
-export async function precosEmLojas({ descricao, unidade, uf = 'SC' }, cliente = new Anthropic()) {
+export async function precosEmLojas({ descricao, unidade, uf = 'SC' }, cliente) {
   const chave = `${descricao}|${unidade}|${uf}`;
   if (guardados.has(chave)) return guardados.get(chave);
+  cliente ??= await conectar();
   const mensagens = [{ role: 'user', content: `<item>\n${descricao}\n</item>\nUnidade do edital: ${unidade || 'não informada'}` }];
   const vistos = new Set();
   let entrada = 0, saida = 0, buscas = 0;
   for (let volta = 0; volta < 5; volta++) {
     const r = await cliente.beta.messages.stream({
       model: modelo(), max_tokens: 16_000, system: SISTEMA, messages: mensagens, tools: ferramentas(uf),
-      output_config: { effort: 'low' }, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+      output_config: { effort: 'low' }, ...reserva(),
     }).finalMessage();
     entrada += r.usage.input_tokens; saida += r.usage.output_tokens; buscas += r.usage.server_tool_use?.web_search_requests ?? 0;
     for (const b of r.content) if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) for (const x of b.content) vistos.add(x.url);
