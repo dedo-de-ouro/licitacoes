@@ -143,6 +143,8 @@ instalador/ programa do Windows e instalador
 
 Todas as regras e os limites estão no [guia completo](docs/guia.md#limites-conhecidos).
 
-## Créditos
+## Licença e créditos
+
+O código deste projeto usa a licença [MIT](LICENSE). Os dados e a letra abaixo seguem as licenças deles.
 
 Rotas e mapas © colaboradores do [OpenStreetMap](https://www.openstreetmap.org/copyright), licença ODbL. Letra [Overpass](public/overpass-LICENCA.txt), licença OFL. Projeto independente, sem vínculo com o governo.
