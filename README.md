@@ -23,6 +23,7 @@
 - **Compara os preços** do edital com o que o governo já pagou pelo mesmo tipo de item.
 - **Calcula o lucro** com seu custo, imposto, frete e desconto no lance.
 - **Guarda as que interessam** em "Minhas licitações", com uma ficha completa: processo, datas, proposta, documentos e anotações.
+- **Ensina quem nunca participou**: "Minha primeira licitação" tem 12 aulas curtas, um plano do que falta na sua empresa, dicionário e dúvidas comuns.
 - **Guia do começo ao fim**: passo a passo de cada licitação, prazos em dias úteis, ajuda na hora do lance, modelos de texto e o que o órgão já comprou de parecido.
 - **Lê o edital com IA** (opcional e pago) e lista exigências, prazos e riscos, com a página de cada um.
 

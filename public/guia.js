@@ -36,6 +36,7 @@ export function comoParticipar(l, prazoLocal) {
   if (comDuvida) { const d = uteisAntes(prazoLocal, PRAZO_DUVIDA); datas.push(['Tirar dúvidas ou impugnar', `até ${comSemana(d)}`, passou(d)]); }
   if (prazoLocal) datas.push(['Enviar proposta', `até ${comSemana(prazoLocal)}, ${prazoLocal.slice(11, 16)}`, passou(prazoLocal)]);
   return el('div', { className: 'resumo guia' },
+    el('p', {}, 'Nunca participou? ', el('a', { href: '/primeira', textContent: 'Veja Minha primeira licitação' }), ', que explica tudo desde o começo.'),
     datas.length > 0 && el('section', {}, el('h3', { textContent: 'Seus prazos' }), el('dl', { className: 'prazos' }, datas.flatMap(([nome, quando, foi]) => [el('dt', { textContent: nome }), el('dd', { className: foi ? 'suave' : '' }, quando, foi && ' (já passou)')])),
       comDuvida && el('p', { className: 'suave', textContent: 'O prazo de dúvidas é de 3 dias úteis antes da abertura, contado aqui pelo fim das propostas e com feriados nacionais. Confira a data no edital.' })),
     el('section', {}, el('h3', { textContent: 'Como é a disputa' }), blocoDisputa(comoDisputa(c)),

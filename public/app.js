@@ -36,7 +36,12 @@ let perfil = ler(CHAVE, PERFIL_EXEMPLO);
 const ABERTA = { ...FILTROS, ramo: true, modo: 'km', km: null, min: null, cidade: null, modalidade: '', fonte: '', publicada: 0, ordem: 'nota' };
 // `porEstado` guarda a distância e as cidades de cada estado que já foi aberto.
 const vista = ler(CHAVE_VISTA, { ...ABERTA, uf: 'SC', porEstado: {}, cidades: [], km: perfil.raio ?? 150, min: 120 });
+// Vindo de "Minha primeira licitação": já abre com a seleção de quem está começando.
+const pedidoInicial = new URLSearchParams(location.search);
+if (pedidoInicial.has('comecando')) { const p = PUBLICOS.find((x) => x.id === 'comecando'); Object.assign(vista, p.filtros, { ordem: p.ordem, modalidade: '', fonte: '', publicada: 0 }); }
+if (location.search) history.replaceState(null, '', location.pathname + location.hash);
 const guardarVista = () => localStorage.setItem(CHAVE_VISTA, JSON.stringify({ ...vista, cidade: null }));
+if (pedidoInicial.has('comecando')) guardarVista();
 // "Não interessa" some da lista, mas fica guardado e dá para rever.
 const CHAVE_FORA = 'licitacoes-sc:descartadas';
 let descartadas = new Set(); try { descartadas = new Set(JSON.parse(localStorage.getItem(CHAVE_FORA)) ?? []); } catch { /* começa vazio */ }
@@ -498,6 +503,7 @@ try {
   desenhar();
   navegar();
   acompanhar();
+  if (pedidoInicial.has('empresa') || (pedidoInicial.has('comecando') && perfil.termos.join() === PERFIL_EXEMPLO.termos.join())) abrirPerfil();
 } catch (e) {
   falhou(e);
 }

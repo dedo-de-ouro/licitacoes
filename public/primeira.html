@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#083d2f">
+<title>Minha primeira licitação</title>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="primeira.js"></script>
+</head>
+<body>
+<svg hidden>
+  <symbol id="i-busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-fora" viewBox="0 0 24 24"><path d="M13.5 5H19v5.5M19 5l-8 8M10 6H6a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-sim" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-atencao" viewBox="0 0 24 24"><path d="M12 8v5M12 16.2v.1"/><circle cx="12" cy="12" r="8.5"/></symbol>
+  <symbol id="i-abrir" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+</svg>
+
+<header class="topo">
+  <h1>Licitações</h1>
+  <nav class="paginas" aria-label="Páginas"><a href="/">Buscar</a><a href="/minhas">Minhas<span class="so-largo"> licitações</span></a><a href="/primeira" aria-current="page">1ª licitação</a><a href="/ia">IA</a></nav>
+</header>
+
+<main class="ajustes primeira">
+  <div>
+    <h2>Minha primeira licitação</h2>
+    <p class="suave">Do zero até receber o pagamento, em linguagem simples. Toque nas palavras sublinhadas para ver o que significam.</p>
+    <div id="abas"></div>
+    <div id="corpo"></div>
+  </div>
+</main>
+<div id="palavra" class="janela" popover role="dialog" aria-labelledby="palavra-nome" tabindex="-1"></div>
+</body>
+</html>

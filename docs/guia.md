@@ -79,6 +79,19 @@ Aba de cada licitação da busca, sem precisar de conta. Mostra os prazos, como 
 
 **Compras parecidas deste órgão** lê no PNCP os pregões eletrônicos e dispensas dos últimos 4 meses e mostra quem ganhou, por quanto e com que desconto. Leva de 20 a 60 segundos. A semelhança é medida pelas palavras do objeto, então abra para conferir. O desconto do meio só conta compras com disputa. São lidas até 50 compras por mês e modalidade, e os vencedores dos 4 primeiros itens. O PNCP limita a quantidade de consultas: o app faz uma por vez e, se for recusado, mostra o que já veio e pede para esperar.
 
+## Minha primeira licitação
+
+No menu, "1ª licitação" abre a página para quem está começando. Não usa IA nem precisa de conta.
+
+- **Aulas**: 12 aulas curtas, do que é licitação até receber, com o mesmo exemplo e um teste rápido em cada uma.
+- **Meu plano**: seis perguntas sobre a empresa montam a lista do que falta antes da primeira proposta.
+- **Palavras**: dicionário com busca. As palavras sublinhadas nas aulas abrem a mesma explicação.
+- **Dúvidas**: respostas curtas para as perguntas mais comuns.
+
+O progresso e as respostas ficam só no navegador. "Ver licitações para começar" abre a busca na seleção "Começando" e, se os termos ainda forem os de exemplo, pede os da sua empresa.
+
+O texto fica em `public/aulas.js`. Confira todo janeiro: limites de dispensa, limite do MEI e teto dos itens só para pequenas empresas.
+
 ## Itens e preços
 
 Na aba "Itens e preços", o app procura cada item no catálogo do governo e mostra quanto os órgãos pagaram nos últimos 12 meses, pela API aberta do Compras.gov.br. É grátis e não pede cadastro.

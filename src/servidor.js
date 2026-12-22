@@ -23,7 +23,7 @@ if (process.env.FECHAR_COM_O_APP) process.stdin.on('end', () => process.exit()).
 const PORTA = Number(process.env.PORT) || 4173;
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 const FONTE = 'overpass.woff2';
-const ESTATICOS = new Set(['index.html', 'app.js', 'nota.js', 'analise.js', 'precos.js', 'lucro.js', 'dom.js', 'mapa.js', 'filtros.js', 'estados.js', 'estilo.css', 'minhas.html', 'minhas.js', 'ficha.js', 'conta.js', 'detalhes.js', 'ia.html', 'ia.js', 'prazos.js', 'lance.js', 'roteiro.js', 'modelos.js', 'guia.js']);
+const ESTATICOS = new Set(['index.html', 'app.js', 'nota.js', 'analise.js', 'precos.js', 'lucro.js', 'dom.js', 'mapa.js', 'filtros.js', 'estados.js', 'estilo.css', 'minhas.html', 'minhas.js', 'ficha.js', 'conta.js', 'detalhes.js', 'ia.html', 'ia.js', 'prazos.js', 'lance.js', 'roteiro.js', 'modelos.js', 'guia.js', 'primeira.html', 'primeira.js', 'aulas.js']);
 const banco = abrirBanco(process.env.BANCO || gravado('licitacoes.db'));
 const chaveIA = abrirChave(process.env.ARQUIVO_IA || gravado('ia.json'));
 // Uma coleta por vez. Pedir outro estado durante uma coleta entra na fila.
@@ -109,7 +109,7 @@ createServer(async (req, res) => {
       if (url.pathname === '/api/precos') return json(res, await precosPagos(pedido));
       try { return json(res, await precosEmLojas(pedido)); } catch (e) { return json(res, { erro: explicarErro(e).mensagem, codigo: explicarErro(e).codigo }, 502); }
     }
-    const nome = ({ '/': 'index.html', '/minhas': 'minhas.html', '/ia': 'ia.html' })[url.pathname] ?? url.pathname.slice(1);
+    const nome = ({ '/': 'index.html', '/minhas': 'minhas.html', '/ia': 'ia.html', '/primeira': 'primeira.html' })[url.pathname] ?? url.pathname.slice(1);
     if (!ESTATICOS.has(nome)) return json(res, { erro: 'Não encontrado' }, 404);
     const corpo = await readFile(new URL(`../public/${nome}`, import.meta.url));
     res.writeHead(200, { 'content-type': `${TIPOS[nome.split('.').pop()]}; charset=utf-8`, 'cache-control': 'no-store' });
