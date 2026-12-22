@@ -54,7 +54,7 @@ export async function coletarDomsc({ estado, dias = 15, aviso = () => {}, salvar
         }
       }
       estado.arquivos[arq.nome] = true;
-      salvar();
+      salvar(i + 1);
     } catch (e) {
       falhas.push(`${arq.nome}: ${e.message}`);
     }

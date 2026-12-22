@@ -42,7 +42,7 @@ label { display: grid; gap: 4px; font-size: .9375rem; font-weight: 600; } label 
 /* Topo */
 .topo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 20px; background: var(--topo); color: #fff; --marca: #8ff0cd; }
 .topo button { border-color: transparent; background: rgb(255 255 255 / .1); } .topo button:hover:not(:disabled) { background: rgb(255 255 255 / .18); border-color: transparent; } .topo button:disabled { color: #c4d8d0; } .empresa b { color: var(--marca); font-weight: 600; } #estado { width: auto; max-width: 100%; border-color: transparent; background-color: rgb(255 255 255 / .1); font-weight: 600; field-sizing: content; cursor: pointer; } #estado:hover { background-color: rgb(255 255 255 / .18); }
-#atualizado { margin-left: auto; color: #c4d8d0; font-size: .875rem; } .girando .icone { animation: girar 1.2s linear infinite; }
+#atualizado { margin-left: auto; color: #c4d8d0; font-size: .875rem; } .girando .icone { animation: girar 1.2s linear infinite; } #atualizado:empty + #coletar { margin-left: auto; }
 #erros { padding: 12px 20px; color: var(--alerta); white-space: pre-line; border-bottom: 1px solid var(--linha); }
 
 /* Páginas e conta */

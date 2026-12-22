@@ -51,7 +51,7 @@ export function avaliar(l, perfil, estrada, agora = Date.now()) {
   const prazo = dias === null ? 7 : dias < 1 ? 0 : dias < 3 ? 5 : dias < 7 ? 13 : 20;
 
   const partes = [
-    { nome: 'Ramo', pontos: ramo, max: 50, motivo: bate.length ? `Cita ${bate.join(', ')}` : 'Nenhum termo do seu ramo no objeto' },
+    { nome: 'Ramo', pontos: ramo, max: 50, motivo: bate.length ? `Cita ${bate.join(', ')}` : perfil.termos.length ? 'Nenhum termo do seu ramo no objeto' : 'Você ainda não disse o que vende' },
     { nome: 'Distância', pontos: distancia, max: 30, motivo: km === null ? (l.ibge ? 'Sem rota de carro até lá' : 'Município não identificado') : km === 0 ? 'Na sua cidade' : `${percurso({ km, min })} por estrada` },
     { nome: 'Prazo', pontos: prazo, max: 20, motivo: dias === null ? 'Não encontrado no texto; confira o aviso' : dias < 1 ? 'Encerra em menos de 24 horas' : `${Math.floor(dias)} ${Math.floor(dias) === 1 ? 'dia' : 'dias'} para enviar proposta` },
   ];

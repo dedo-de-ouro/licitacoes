@@ -36,21 +36,31 @@ export function acharPncp({ cnpj, ano, seq }, agora = Date.now()) {
   return null;
 }
 
-/** Uma fonte fora do ar não impede a outra. */
-export async function coletar({ uf = 'SC', dias = 15, aviso = () => {} } = {}) {
+/** Diz o que houve em vez de "fetch failed". */
+export function motivoDaFalha(e) {
+  const http = /HTTP (\d+)/.exec(e.message)?.[1];
+  if (e.name === 'TimeoutError') return 'o portal demorou demais para responder. Tente de novo mais tarde.';
+  if (e.message === 'fetch failed') return 'não deu para conectar ao portal. Veja a sua internet ou tente de novo mais tarde.';
+  return http ? `o portal está com problema (erro ${http}). Tente de novo mais tarde.` : e.message;
+}
+
+/** Uma fonte fora do ar não impede a outra. `parcial` avisa que já há dados novos ou falhas para mostrar, antes do fim. */
+export async function coletar({ uf = 'SC', dias = 15, aviso = () => {}, parcial = () => {} } = {}) {
   const erros = [];
+  aviso('PNCP: conectando');
   try {
     const { itens, descartadas } = await coletarPncp({ uf, aviso });
     gravar(arquivoPncp(uf), { itens, quando: new Date().toISOString() });
     aviso(`PNCP: ${itens.length} abertas, ${descartadas} descartadas`);
-  } catch (e) { erros.push(`PNCP: ${e.message}`); }
+  } catch (e) { erros.push(`PNCP: ${motivoDaFalha(e)}`); }
+  parcial([...erros]);
   if (uf !== 'SC') return { erros };
   try {
     const estado = ler('domsc', { arquivos: {}, atos: {}, quando: null });
-    const { falhas } = await coletarDomsc({ estado, dias, aviso, salvar: () => gravar('domsc', estado) });
+    const { falhas } = await coletarDomsc({ estado, dias, aviso, salvar: (lidos) => { gravar('domsc', estado); if (lidos % 5 === 1) parcial([...erros]); } });
     erros.push(...falhas.map((f) => `DOM/SC: ${f}`));
     gravar('domsc', { ...estado, quando: new Date().toISOString() });
-  } catch (e) { erros.push(`DOM/SC: ${e.message}`); }
+  } catch (e) { erros.push(`DOM/SC: ${motivoDaFalha(e)}`); }
   return { erros };
 }
 

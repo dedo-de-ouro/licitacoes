@@ -27,7 +27,7 @@ const ESTATICOS = new Set(['index.html', 'app.js', 'nota.js', 'analise.js', 'pre
 const banco = abrirBanco(process.env.BANCO || gravado('licitacoes.db'));
 const chaveIA = abrirChave(process.env.ARQUIVO_IA || gravado('ia.json'));
 // Uma coleta por vez. Pedir outro estado durante uma coleta entra na fila.
-const coleta = { uf: null, mensagem: '', fila: [], erros: {} };
+const coleta = { uf: null, mensagem: '', fila: [], erros: {}, partes: 0 };
 const detalhes = new Map();
 
 const json = (res, dados, status = 200, cabecalhos = {}) => {
@@ -47,14 +47,15 @@ async function lerCorpo(req) {
 function iniciarColeta(uf) {
   if (coleta.uf === uf || coleta.fila.includes(uf)) return;
   if (coleta.uf) { coleta.fila.push(uf); return; }
-  Object.assign(coleta, { uf, mensagem: 'Iniciando' });
-  coletar({ uf, aviso: (m) => { coleta.mensagem = m; } })
+  Object.assign(coleta, { uf, mensagem: 'Iniciando', partes: 0 });
+  coleta.erros[uf] = [];
+  coletar({ uf, aviso: (m) => { coleta.mensagem = m; }, parcial: (erros) => { coleta.erros[uf] = erros; coleta.partes += 1; } })
     .then(({ erros }) => { coleta.erros[uf] = erros; }, (e) => { coleta.erros[uf] = [e.message]; })
     .finally(() => { coleta.uf = null; if (coleta.fila.length) iniciarColeta(coleta.fila.shift()); });
 }
 const situacaoColeta = (uf) => {
   const espera = coleta.fila.includes(uf);
-  return { rodando: coleta.uf === uf || espera, mensagem: espera ? `Na fila, depois ${ESTADOS[coleta.uf].de}` : coleta.uf === uf ? coleta.mensagem : '', erros: coleta.erros[uf] ?? [] };
+  return { rodando: coleta.uf === uf || espera, mensagem: espera ? `Na fila, depois ${ESTADOS[coleta.uf].de}` : coleta.uf === uf ? coleta.mensagem : '', erros: coleta.erros[uf] ?? [], partes: coleta.uf === uf ? coleta.partes : 0 };
 };
 
 createServer(async (req, res) => {
@@ -119,4 +120,7 @@ createServer(async (req, res) => {
     console.error(e);
     json(res, { erro: e.message }, 502);
   }
+}).on('error', (e) => {
+  console.error(e.code === 'EADDRINUSE' ? `A porta ${PORTA} já está em uso. Talvez o app já esteja aberto: http://localhost:${PORTA}` : e);
+  process.exit(1);
 }).listen(PORTA, '127.0.0.1', () => console.log(`Abra http://localhost:${PORTA}`));

@@ -88,7 +88,7 @@ No menu, "1ª licitação" abre a página para quem está começando. Não usa I
 - **Palavras**: dicionário com busca. As palavras sublinhadas nas aulas abrem a mesma explicação.
 - **Dúvidas**: respostas curtas para as perguntas mais comuns.
 
-O progresso e as respostas ficam só no navegador. "Ver licitações para começar" abre a busca na seleção "Começando" e, se os termos ainda forem os de exemplo, pede os da sua empresa.
+O progresso e as respostas ficam só no navegador. "Ver licitações para começar" abre a busca na seleção "Começando" e, se você ainda não informou a empresa, pergunta de onde ela é e o que vende.
 
 O texto fica em `public/aulas.js`. Confira todo janeiro: limites de dispensa, limite do MEI e teto dos itens só para pequenas empresas.
 

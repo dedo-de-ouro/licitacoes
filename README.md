@@ -74,9 +74,9 @@ npm start
 
 Abra <http://localhost:4173> e siga três passos:
 
-1. Escolha o **estado** no topo.
-2. Em **Editar**, informe a cidade da empresa e os termos do seu ramo.
-3. Se a lista estiver vazia, clique em **Atualizar** e aguarde a primeira busca.
+1. Na primeira vez, o app pergunta o **estado**, a **cidade** e **o que você vende**. Não precisa de conta.
+2. Clique em **Buscar licitações** e aguarde. A lista vai aparecendo durante a busca.
+3. Para ver outro estado, troque no topo. Para mudar a empresa, use **Editar**.
 
 A primeira busca leva de 1 a 10 minutos na maioria dos estados. Em Santa Catarina leva de 10 a 15, porque lê também o diário dos municípios. Depois, os dados ficam guardados.
 

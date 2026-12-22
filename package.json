@@ -1,6 +1,6 @@
 {
   "name": "licitacoes-sc",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -8,7 +8,7 @@
     "node": ">=22.16"
   },
   "scripts": {
-    "start": "node src/servidor.js",
+    "start": "node --disable-warning=ExperimentalWarning src/servidor.js",
     "coletar": "node src/coletar.js",
     "test": "node --test",
     "instalador": "node instalador/gerar.mjs"

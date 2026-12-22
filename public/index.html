@@ -110,16 +110,17 @@
 </dialog>
 <dialog id="perfil" aria-labelledby="perfil-titulo">
   <form method="dialog" autocomplete="off">
-    <div class="cabeca"><h2 id="perfil-titulo">Sua empresa</h2><button type="submit" class="so-icone" aria-label="Fechar"><svg class="icone" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
+    <div class="cabeca"><h2 id="perfil-titulo">Sua empresa</h2><button type="submit" id="fechar-perfil" class="so-icone" aria-label="Fechar"><svg class="icone" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
     <div class="campos">
+      <p id="boas-vindas" hidden>Diga de onde é a sua empresa e o que ela vende. O app procura as licitações abertas e mostra primeiro as que combinam. Nunca participou? <a href="/primeira">Veja como funciona</a>.</p>
       <p id="exemplo" class="aviso">Os termos abaixo são um exemplo, de TI. Troque pelos do seu ramo.</p>
-      <div class="dupla"><label>Estado <select id="estado-empresa"></select></label><label>Cidade <select id="cidade"></select></label></div>
+      <div class="dupla"><label>Estado <select id="estado-empresa" required></select></label><label>Cidade <select id="cidade" required></select></label></div>
       <p class="suave">As distâncias são contadas a partir desta cidade.</p>
-      <label>O que você vende ou faz <small>Um termo por linha. A nota procura estes termos no objeto.</small><textarea id="termos" rows="6" spellcheck="false"></textarea></label>
-      <label>Sobre a empresa <small>A IA usa este texto para dizer o que você atende em cada edital.</small><textarea id="descricao" rows="4" maxlength="4000" placeholder="Porte (ME, EPP), atestados que já tem, registros e certificações"></textarea></label>
-      <label>Ignorar licitações que citam <small>Um termo por linha.</small><textarea id="excluir" rows="3" spellcheck="false"></textarea></label>
+      <label>O que você vende ou faz <small>Um termo por linha, com palavras do dia a dia. Em branco, aparecem todos os ramos.</small><textarea id="termos" rows="6" spellcheck="false" placeholder="cadeira&#10;material de escritório&#10;limpeza"></textarea></label>
+      <label class="depois">Sobre a empresa <small>A IA usa este texto para dizer o que você atende em cada edital.</small><textarea id="descricao" rows="4" maxlength="4000" placeholder="Porte (ME, EPP), atestados que já tem, registros e certificações"></textarea></label>
+      <label class="depois">Ignorar licitações que citam <small>Um termo por linha.</small><textarea id="excluir" rows="3" spellcheck="false"></textarea></label>
     </div>
-    <div class="rodape"><button type="submit" class="principal">Concluir</button></div>
+    <div class="rodape"><button type="submit" id="concluir" class="principal">Concluir</button></div>
   </form>
 </dialog>
 <div id="recado" class="recado" role="status" hidden></div>

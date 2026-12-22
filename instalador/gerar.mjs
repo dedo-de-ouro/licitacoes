@@ -13,7 +13,7 @@ rmSync(PASTA, { recursive: true, force: true });
 mkdirSync(APP, { recursive: true });
 
 // Só o que o app precisa. A lista é fechada para nunca levar conta, banco, chave ou .env deste computador.
-for (const item of ['src', 'public', 'package.json', 'dados/mapas', 'dados/catalogo.json', 'dados/estradas-sc.json', 'dados/municipios.json']) cpSync(join(RAIZ, item), join(APP, item), { recursive: true });
+for (const item of ['src', 'public', 'package.json', 'LICENSE', 'dados/mapas', 'dados/catalogo.json', 'dados/estradas-sc.json', 'dados/municipios.json']) cpSync(join(RAIZ, item), join(APP, item), { recursive: true });
 execFileSync(process.env.ComSpec, ['/d', '/c', 'npm ls --omit=dev'], { cwd: RAIZ, stdio: 'ignore' }); // falha se faltar dependência
 const FORA = new Set(['.ts', '.mts', '.cts', '.map', '.md']);
 cpSync(join(RAIZ, 'node_modules'), join(APP, 'node_modules'), { recursive: true, filter: (f) => /licen[cs]e/i.test(f) || !FORA.has(extname(f)) });

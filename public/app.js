@@ -32,6 +32,8 @@ let dados = { licitacoes: [], atualizado: {} };
 let todos = new Map(), municipios = new Map(), estradas = {}, coletando = false;
 let avaliadas = [], mapa, limite = PAGINA, aba = 'resumo', mostrada = null, rolagem = 0, veioDaLista = false;
 let perfil = ler(CHAVE, PERFIL_EXEMPLO);
+// App recém-instalado: antes de buscar, pergunta de onde é a empresa e o que ela vende.
+let primeiraVez = !localStorage.getItem(CHAVE);
 // Onde participar fica no mapa: limite de distância ou de tempo, ou as cidades cadastradas. Quem já tinha um raio salvo no perfil começa por ele.
 const ABERTA = { ...FILTROS, ramo: true, modo: 'km', km: null, min: null, cidade: null, modalidade: '', fonte: '', publicada: 0, ordem: 'nota' };
 // `porEstado` guarda a distância e as cidades de cada estado que já foi aberto.
@@ -69,7 +71,7 @@ function recalcular() {
     return { l, a: { ...a, facil: facilidade(l, a.dias) }, busca: normalizar(`${l.titulo ?? ''} ${l.objeto} ${l.orgao} ${l.unidade} ${l.municipio} ${l.numero}`) };
   });
   limite = PAGINA;
-  $('empresa-resumo').textContent = `${origem ? origem.nome + (origem.uf === vista.uf ? '' : `/${origem.uf}`) : 'Escolha a cidade'}, ${plural(perfil.termos.length, 'termo', 'termos')}`;
+  $('empresa-resumo').textContent = primeiraVez ? 'Sua empresa' : `${origem ? origem.nome + (origem.uf === vista.uf ? '' : `/${origem.uf}`) : 'Escolha a cidade'}, ${perfil.termos.length ? plural(perfil.termos.length, 'termo', 'termos') : 'sem ramo'}`;
   desenhar();
 }
 
@@ -164,9 +166,10 @@ const SOLTAR = {
 function desenharVazio() {
   const v = $('vazio');
   if (!dados.licitacoes.length) {
-    const demora = vista.uf === 'SC' ? 'A primeira busca leva de 10 a 15 minutos, porque um dos portais pede pausas entre acessos.' : 'A primeira busca de cada estado leva de 1 a 10 minutos, conforme o tamanho dele e o movimento do portal. Depois, os dados ficam guardados.';
+    const demora = vista.uf === 'SC' ? 'A primeira busca leva de 10 a 15 minutos, porque um dos portais pede pausas entre acessos. As licitações vão aparecendo antes do fim.' : 'A primeira busca de cada estado leva de 1 a 10 minutos, conforme o tamanho dele e o movimento do portal. Depois, os dados ficam guardados.';
+    const falhou = !coletando && !$('erros').hidden;
     v.replaceChildren(...(coletando ? [el('h2', { className: 'carregando', textContent: `Buscando as licitações ${estado().de}` }), el('p', { textContent: demora })]
-      : [el('h2', { textContent: `Ainda não há licitações ${estado().de}` }), el('p', { textContent: demora }), botao('Buscar licitações', coletar, 'principal')]));
+      : [el('h2', { textContent: falhou ? 'A busca não trouxe nada' : `Ainda não há licitações ${estado().de}` }), el('p', { textContent: falhou ? 'O motivo está no alto da tela.' : demora }), botao(falhou ? 'Tentar de novo' : 'Buscar licitações', coletar, 'principal')]));
     return;
   }
   if (porCidade() && !vista.cidades.length) {
@@ -307,17 +310,22 @@ function abaResumo(l, a) {
 
 let perfilAntes;
 function listarCidades() {
-  $('cidade').replaceChildren(...[...todos.values()].filter((m) => m.uf === $('estado-empresa').value).map((m) => el('option', { value: m.ibge, textContent: m.nome })));
+  $('cidade').replaceChildren(el('option', { value: '', textContent: $('estado-empresa').value ? 'Escolha' : 'Estado primeiro' }), ...[...todos.values()].filter((m) => m.uf === $('estado-empresa').value).map((m) => el('option', { value: m.ibge, textContent: m.nome })));
 }
 function abrirPerfil() {
   perfilAntes = perfil;
-  $('estado-empresa').value = empresa()?.uf ?? vista.uf;
+  $('perfil-titulo').textContent = primeiraVez ? 'Vamos começar' : 'Sua empresa';
+  $('concluir').textContent = primeiraVez ? 'Buscar licitações' : 'Concluir';
+  $('fechar-perfil').hidden = primeiraVez;
+  for (const x of document.querySelectorAll('#perfil .depois')) x.hidden = primeiraVez;
+  $('boas-vindas').hidden = !primeiraVez;
+  $('estado-empresa').value = primeiraVez ? '' : empresa()?.uf ?? vista.uf;
   listarCidades();
-  $('cidade').value = perfil.cidade;
-  $('termos').value = perfil.termos.join('\n');
+  $('cidade').value = primeiraVez ? '' : perfil.cidade;
+  $('termos').value = primeiraVez ? '' : perfil.termos.join('\n');
   $('excluir').value = perfil.excluir.join('\n');
   $('descricao').value = perfil.descricao;
-  $('exemplo').hidden = perfil.termos.join() !== PERFIL_EXEMPLO.termos.join();
+  $('exemplo').hidden = primeiraVez || perfil.termos.join() !== PERFIL_EXEMPLO.termos.join();
   $('perfil').showModal();
 }
 
@@ -329,6 +337,8 @@ function lerPerfil() {
 async function aplicarPerfil(p) {
   const mudouCidade = p.cidade !== perfil.cidade, ufAntes = empresa()?.uf;
   perfil = p;
+  // Sem termos, "Meu ramo" esconderia tudo.
+  if (!p.termos.length) { vista.ramo = false; guardarVista(); }
   localStorage.setItem(CHAVE, JSON.stringify(p));
   mostrada = null;
   // Empresa que muda de estado passa a ver as licitações do estado novo.
@@ -340,6 +350,14 @@ async function aplicarPerfil(p) {
 
 $('perfil').onclose = async () => {
   const novo = lerPerfil(), antes = perfilAntes;
+  if (!novo.cidade) { if (primeiraVez) abrirPerfil(); return; } // o segundo Esc fecha a janela mesmo sem a cidade
+  if (primeiraVez) {
+    primeiraVez = false;
+    await aplicarPerfil(novo);
+    // Trocar de estado já busca sozinho.
+    if (!dados.atualizado.pncp && !coletando) coletar();
+    return;
+  }
   if (Object.keys(novo).every((k) => JSON.stringify(novo[k]) === JSON.stringify(antes[k]))) return;
   await aplicarPerfil(novo);
   recado(!dados.licitacoes.length ? 'Empresa atualizada.' : `Empresa atualizada: ${plural(avaliadas.filter(({ a }) => doRamo(a)).length, 'licitação', 'licitações')} do seu ramo.`, { texto: 'Desfazer', fazer: () => aplicarPerfil(antes) });
@@ -370,7 +388,7 @@ async function carregarEstradas() {
 }
 
 async function lerRota(rota) { const r = await fetch(rota); if (!r.ok) throw new Error((await r.json()).erro); return r.json(); }
-let noMapa = null;
+let noMapa = null, partes = 0;
 async function carregar() {
   const uf = vista.uf;
   if (!todos.size) todos = new Map((await lerRota('/api/municipios')).map((m) => [m.ibge, m]));
@@ -421,25 +439,29 @@ async function trocarEstado(uf) {
 async function acompanhar(estavaRodando = false, uf = vista.uf) {
   const c = await lerRota(`/api/coleta?uf=${uf}`);
   if (uf !== vista.uf) return;
+  $('erros').hidden = !c.erros.length;
   if (coletando !== c.rodando) { coletando = c.rodando; if (!dados.licitacoes.length) desenharVazio(); }
   $('coletar').disabled = c.rodando;
   $('coletar').classList.toggle('girando', c.rodando);
-  $('erros').hidden = !c.erros.length;
-  $('erros').textContent = c.erros.length ? `Parte dos dados não foi atualizada:\n${c.erros.join('\n')}` : '';
+  $('erros').textContent = c.erros.length ? `Parte dos dados não foi atualizada.\n${c.erros.join('\n')}` : '';
   if (c.rodando) {
+    // O que já chegou aparece sem esperar o fim da busca.
+    if (c.partes > partes) { partes = c.partes; await carregar(); if (uf !== vista.uf) return; }
     $('atualizado').textContent = c.mensagem;
     setTimeout(acompanhar, 2000, true, uf);
   } else if (estavaRodando) {
+    partes = 0;
     const antes = new Set(dados.licitacoes.map((l) => l.id));
     await carregar();
     if (uf !== vista.uf) return;
     const novas = dados.licitacoes.filter((l) => !antes.has(l.id)).length;
-    recado(!antes.size && novas ? `${licitacoes(novas)} ${estado().de}.` : novas ? `${plural(novas, 'licitação nova', 'licitações novas')}.` : 'Nenhuma licitação nova desde a última busca.');
+    recado(!antes.size && novas ? `${licitacoes(novas)} ${estado().de}.` : novas ? `${plural(novas, 'licitação nova', 'licitações novas')}.` : c.erros.length ? 'A busca não terminou. Veja o motivo no alto da tela.' : 'Nenhuma licitação nova desde a última busca.');
   }
 }
 
 async function coletar() {
   await fetch(`/api/coleta?uf=${vista.uf}`, { method: 'POST', headers: { 'x-app': 'licitacoes-sc' } });
+  partes = 0;
   acompanhar(true);
 }
 
@@ -469,14 +491,15 @@ const desenharValor = ligarValor(mudarVista);
 posicionarJanelas();
 const opcoes = () => Object.entries(ESTADOS).sort(([, a], [, b]) => a.nome.localeCompare(b.nome, 'pt-BR')).map(([uf, { nome }]) => el('option', { value: uf, textContent: nome }));
 $('estado').append(...opcoes());
-$('estado-empresa').append(...opcoes());
+$('estado-empresa').append(el('option', { value: '', textContent: 'Escolha' }), ...opcoes());
+$('perfil').oncancel = (ev) => { if (primeiraVez) ev.preventDefault(); };
 $('estado').value = vista.uf;
 $('estado').onchange = (ev) => trocarEstado(ev.target.value);
 $('estado-empresa').onchange = listarCidades;
 $('empresa').onclick = abrirPerfil;
 $('coletar').onclick = coletar;
 $('limpar').onclick = limparFiltros;
-$('ramo').onclick = () => mudarVista({ ramo: !vista.ramo });
+$('ramo').onclick = () => (perfil.termos.length || vista.ramo ? mudarVista({ ramo: !vista.ramo }) : abrirPerfil());
 $('texto').oninput = () => mudarVista({});
 $('publicada').oninput = (ev) => mudarVista({ publicada: Number(ev.target.value) });
 for (const id of ['exigencia', 'modalidade', 'fonte', 'ordem']) $(id).oninput = (ev) => mudarVista({ [id]: ev.target.value });
@@ -503,7 +526,7 @@ try {
   desenhar();
   navegar();
   acompanhar();
-  if (pedidoInicial.has('empresa') || (pedidoInicial.has('comecando') && perfil.termos.join() === PERFIL_EXEMPLO.termos.join())) abrirPerfil();
+  if (primeiraVez || pedidoInicial.has('empresa') || (pedidoInicial.has('comecando') && perfil.termos.join() === PERFIL_EXEMPLO.termos.join())) abrirPerfil();
 } catch (e) {
   falhou(e);
 }
