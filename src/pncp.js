@@ -18,6 +18,8 @@ export function converter(c) {
     objeto: c.objetoCompra?.replace(/^\[[^\]]{3,60}\]\s*-\s*/, '').trim() || '(sem descrição)',
     complemento: c.informacaoComplementar?.trim() || '',
     modalidade: c.modalidadeNome,
+    modo: c.modoDisputaNome ?? '',
+    registro: c.srp === true,
     numero: c.numeroCompra ?? '',
     processo: c.processo ?? '',
     ano: c.anoCompra,

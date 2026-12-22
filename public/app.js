@@ -5,7 +5,8 @@ import { $, botao, el, icone, linkFora, plural, reais, recado } from './dom.js';
 import { ESTADOS } from './estados.js';
 import { ligarValor, posicionarJanelas, textoValor } from './filtros.js';
 import { criarMapa } from './mapa.js';
-import { FILTROS, PERFIL_EXEMPLO, PUBLICOS, avaliar, duracao, estimar, facilidade, normalizar, oQueEh, passa, percurso, publicoDe, semGritar, valorReal } from './nota.js';
+import { comoParticipar } from './guia.js';
+import { FILTROS, PERFIL_EXEMPLO, PUBLICOS, avaliar, duracao, estimar, facilidade, lerBusca, normalizar, novaHa, oQueEh, passa, percurso, publicoDe, semGritar, valorReal } from './nota.js';
 import { painelItens } from './precos.js';
 
 const PAGINA = 40;
@@ -32,10 +33,20 @@ let todos = new Map(), municipios = new Map(), estradas = {}, coletando = false;
 let avaliadas = [], mapa, limite = PAGINA, aba = 'resumo', mostrada = null, rolagem = 0, veioDaLista = false;
 let perfil = ler(CHAVE, PERFIL_EXEMPLO);
 // Onde participar fica no mapa: limite de distância ou de tempo, ou as cidades cadastradas. Quem já tinha um raio salvo no perfil começa por ele.
-const ABERTA = { ...FILTROS, ramo: true, modo: 'km', km: null, min: null, cidade: null, modalidade: '', fonte: '', ordem: 'nota' };
+const ABERTA = { ...FILTROS, ramo: true, modo: 'km', km: null, min: null, cidade: null, modalidade: '', fonte: '', publicada: 0, ordem: 'nota' };
 // `porEstado` guarda a distância e as cidades de cada estado que já foi aberto.
 const vista = ler(CHAVE_VISTA, { ...ABERTA, uf: 'SC', porEstado: {}, cidades: [], km: perfil.raio ?? 150, min: 120 });
 const guardarVista = () => localStorage.setItem(CHAVE_VISTA, JSON.stringify({ ...vista, cidade: null }));
+// "Não interessa" some da lista, mas fica guardado e dá para rever.
+const CHAVE_FORA = 'licitacoes-sc:descartadas';
+let descartadas = new Set(); try { descartadas = new Set(JSON.parse(localStorage.getItem(CHAVE_FORA)) ?? []); } catch { /* começa vazio */ }
+let revendo = false;
+const escolha = () => ({ ...vista, descartadas: revendo ? null : descartadas });
+function descartar(id, fora) {
+  if (fora) descartadas.add(id); else descartadas.delete(id);
+  localStorage.setItem(CHAVE_FORA, JSON.stringify([...descartadas].slice(-3000)));
+  if (!descartadas.size) revendo = false;
+}
 const doRamo = (a) => a.bate.length > 0 && !a.veto.length;
 const porCidade = () => vista.modo === 'cidades';
 const textoCidades = () => (vista.cidades.length === 1 ? municipios.get(vista.cidades[0]).nome : vista.cidades.length ? `${vista.cidades.length} cidades` : 'Minhas cidades');
@@ -58,8 +69,8 @@ function recalcular() {
 }
 
 function filtrar(...sem) {
-  const texto = normalizar($('texto').value.trim());
-  return avaliadas.filter((x) => passa(x, vista, sem) && (!texto || x.busca.includes(texto)));
+  const serve = lerBusca($('texto').value), v = escolha();
+  return avaliadas.filter((x) => passa(x, v, sem) && (!revendo || descartadas.has(x.l.id)) && serve(x.busca));
 }
 
 const ordemValor = (x, y, falta) => { const a = valorReal(x.l) ?? falta, b = valorReal(y.l) ?? falta; return a === b ? 0 : a - b; };
@@ -68,6 +79,7 @@ const ORDENS = {
   facil: (x, y) => y.a.facil.pontos - x.a.facil.pontos || (x.a.dias === null) - (y.a.dias === null) || ordemValor(x, y, Infinity) || y.a.nota - x.a.nota,
   menor: (x, y) => ordemValor(x, y, Infinity) || y.a.nota - x.a.nota,
   valor: (x, y) => ordemValor(y, x, -1) || y.a.nota - x.a.nota,
+  novas: (x, y) => novaHa(x.l) - novaHa(y.l) || y.a.nota - x.a.nota,
   prazo: (x, y) => (x.a.dias ?? 9999) - (y.a.dias ?? 9999),
   km: (x, y) => (x.a[porCidade() ? 'km' : vista.modo] ?? 9999) - (y.a[porCidade() ? 'km' : vista.modo] ?? 9999) || y.a.nota - x.a.nota,
 };
@@ -86,12 +98,12 @@ function desenhar() {
   const publico = publicoDe(vista);
   if (!$('publicos').children.length) $('publicos').append(...PUBLICOS.map((p) => botao(p.nome, () => mudarVista({ ...p.filtros, ordem: p.ordem }))));
   PUBLICOS.forEach((p, n) => { $('publicos').children[n].ariaPressed = String(p === publico); });
-  for (const id of ['prazo', 'exigencia', 'modalidade', 'fonte', 'ordem']) $(id).value = vista[id];
+  for (const id of ['prazo', 'exigencia', 'modalidade', 'fonte', 'publicada', 'ordem']) $(id).value = vista[id];
   $('ramo').ariaPressed = String(vista.ramo);
   const rotulo = (id, texto, ativo) => { $(id).querySelector('span').textContent = texto; $(id).classList.toggle('ativo', ativo); };
   rotulo('abrir-mapa', porCidade() ? textoCidades() : textoLimite() ? `Até ${textoLimite()}` : 'Estado todo', porCidade() || Boolean(textoLimite()));
   rotulo('abrir-valor', textoValor(vista), vista.minimo !== null || vista.maximo !== null);
-  const outros = [vista.modalidade, vista.fonte].filter(Boolean).length;
+  const outros = [vista.modalidade, vista.fonte, vista.publicada].filter(Boolean).length;
   rotulo('abrir-mais', outros ? `Mais (${outros})` : 'Mais', outros > 0);
   $('prazo').classList.toggle('ativo', vista.prazo > 0);
   $('exigencia').classList.toggle('ativo', vista.exigencia !== FILTROS.exigencia);
@@ -117,6 +129,9 @@ function desenharAvisos(lista) {
     const alem = filtrar('alcance').length - lista.length;
     if (alem) avisos.push(botao(`Mais ${alem.toLocaleString('pt-BR')} além de ${textoLimite()}`, () => mudarVista({ [vista.modo]: null }), 'texto'));
   }
+  const fora = avaliadas.filter(({ l }) => descartadas.has(l.id)).length;
+  if (revendo) avisos.push(botao('Voltar à lista normal', () => { revendo = false; mudarVista({}); }, 'texto'));
+  else if (fora) avisos.push(botao(`Rever ${plural(fora, 'descartada', 'descartadas')}`, () => { revendo = true; mudarVista({}); }, 'texto'));
   $('avisos-lista').replaceChildren(...avisos);
 }
 
@@ -137,6 +152,7 @@ const SOLTAR = {
   exigencia: [() => ({ exigencia: FILTROS.exigencia }), () => 'Ver qualquer exigência'],
   cidade: [() => ({ cidade: null }), () => 'Ver outras cidades'],
   modalidade: [() => ({ modalidade: '' }), () => 'Ver qualquer modalidade'],
+  publicada: [() => ({ publicada: 0 }), () => 'Ver as mais antigas'],
   fonte: [() => ({ fonte: '' }), () => 'Ver todas as fontes'],
   ramo: [() => ({ ramo: false }), () => 'Ver todos os ramos'],
 };
@@ -167,6 +183,7 @@ function cartao({ l, a }) {
     el('span', { className: 'resumo-cartao' },
       el('span', { className: valorReal(l) === null ? 'suave' : 'valor', textContent: valorCurto(l) }),
       el('span', { className: a.dias !== null && a.dias < 3 ? 'urgente' : 'suave', textContent: faltam(a.dias) || 'Prazo não identificado' }),
+      novaHa(l) < 2 && el('span', { className: 'selo novo', textContent: 'Nova' }),
       EXIGENCIA[a.facil.nivel] && el('span', { className: `selo ${a.facil.nivel === 'facil' ? 'bom' : 'neutro'}`, textContent: EXIGENCIA[a.facil.nivel] }),
       minhas.has(l.id) && el('span', { className: 'salva' }, icone('salva'), 'Salva'))));
 }
@@ -213,21 +230,31 @@ function mostrar(x) {
       fato('Enviar proposta até', l.prazo ? dataLimite(l.prazo) : 'Não identificado', a.dias !== null && a.dias < 3 ? 'urgente' : '', faltam(a.dias)),
       fato('Local', l.municipio ?? 'Não identificado', '', a.km ? linkFora(percurso(a), rota(l.municipio)) : percurso(a)),
       fato('Para atender', exigencia[0], exigencia[1], 'Estimativa')),
-    el('div', { className: 'botoes portais' }, botaoSalvar(l), Object.entries(l.links).map(([nome, href]) => linkFora(nome, href))),
-    l.pncp && barraDeAbas(abasDe(l, a), aba, corpo, (id) => { aba = id; }), corpo,
+    el('div', { className: 'botoes portais' }, botaoSalvar(l), !minhas.has(l.id) && botaoDescartar(l), Object.entries(l.links).map(([nome, href]) => linkFora(nome, href))),
+    barraDeAbas(abasDe(l, a), aba, corpo, (id) => { aba = id; }), corpo,
   ];
   d.replaceChildren(...partes.filter(Boolean));
-  if (!l.pncp) corpo.replaceChildren(abaResumo(l, a));
+
 }
 
 const abasDe = (l, a) => [
   ['resumo', 'Resumo', () => abaResumo(l, a)],
-  ['itens', 'Itens e preços', () => comDetalhe(l, (d) => painelItens(l.id, d.itens, { registro: /registros? de pre[cç]o/i.test(`${l.objeto} ${l.complemento ?? ''}`), uf: vista.uf, ufEmpresa: empresa()?.uf }))],
-  ['edital', 'Edital com IA', () => painelAnalise(l.pncp, () => perfil.descricao)],
+  ['participar', 'Como participar', () => comoParticipar(l, l.prazo ? new Date(Date.parse(l.prazo) - 3 * 3_600_000).toISOString().slice(0, 16) : '')],
+  ...(!l.pncp ? [] : [['itens', 'Itens e preços', () => comDetalhe(l, (d) => painelItens(l.id, d.itens, { registro: /registros? de pre[cç]o/i.test(`${l.objeto} ${l.complemento ?? ''}`), uf: vista.uf, ufEmpresa: empresa()?.uf }))],
+  ['edital', 'Edital com IA', () => painelAnalise(l.pncp, () => perfil.descricao)]]),
 ];
 
 /* ---------- salvar ---------- */
 
+function botaoDescartar(l) {
+  const fora = descartadas.has(l.id);
+  return botao(fora ? 'Voltar para a lista' : 'Não interessa', () => {
+    descartar(l.id, !fora);
+    location.hash = '';
+    mudarVista({});
+    recado(fora ? 'Voltou para a lista.' : 'Saiu da lista.', { texto: 'Desfazer', fazer: () => { descartar(l.id, fora); mudarVista({}); } });
+  });
+}
 let minhas = new Set();
 async function lerMinhas() {
   try { minhas = new Set((await api('/api/conta')).usuario ? await api('/api/minhas/ids') : []); } catch { /* a busca funciona sem conta */ }
@@ -446,6 +473,7 @@ $('coletar').onclick = coletar;
 $('limpar').onclick = limparFiltros;
 $('ramo').onclick = () => mudarVista({ ramo: !vista.ramo });
 $('texto').oninput = () => mudarVista({});
+$('publicada').oninput = (ev) => mudarVista({ publicada: Number(ev.target.value) });
 for (const id of ['exigencia', 'modalidade', 'fonte', 'ordem']) $(id).oninput = (ev) => mudarVista({ [id]: ev.target.value });
 $('prazo').oninput = (ev) => mudarVista({ prazo: Number(ev.target.value) });
 $('mais').onclick = () => { limite += PAGINA; desenhar(); };

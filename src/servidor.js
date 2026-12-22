@@ -10,6 +10,7 @@ import { explicarErro } from './ia.js';
 import { precosEmLojas } from './lojas.js';
 import { precosPagos } from './precos.js';
 import { abrirBanco } from './banco.js';
+import { historico } from './historico.js';
 import { gravado } from './pastas.js';
 import { atender } from './minhas.js';
 import { abrirChave, atenderIA } from './chave.js';
@@ -22,7 +23,7 @@ if (process.env.FECHAR_COM_O_APP) process.stdin.on('end', () => process.exit()).
 const PORTA = Number(process.env.PORT) || 4173;
 const TIPOS = { html: 'text/html', js: 'text/javascript', css: 'text/css' };
 const FONTE = 'overpass.woff2';
-const ESTATICOS = new Set(['index.html', 'app.js', 'nota.js', 'analise.js', 'precos.js', 'lucro.js', 'dom.js', 'mapa.js', 'filtros.js', 'estados.js', 'estilo.css', 'minhas.html', 'minhas.js', 'ficha.js', 'conta.js', 'detalhes.js', 'ia.html', 'ia.js']);
+const ESTATICOS = new Set(['index.html', 'app.js', 'nota.js', 'analise.js', 'precos.js', 'lucro.js', 'dom.js', 'mapa.js', 'filtros.js', 'estados.js', 'estilo.css', 'minhas.html', 'minhas.js', 'ficha.js', 'conta.js', 'detalhes.js', 'ia.html', 'ia.js', 'prazos.js', 'lance.js', 'roteiro.js', 'modelos.js', 'guia.js']);
 const banco = abrirBanco(process.env.BANCO || gravado('licitacoes.db'));
 const chaveIA = abrirChave(process.env.ARQUIVO_IA || gravado('ia.json'));
 // Uma coleta por vez. Pedir outro estado durante uma coleta entra na fila.
@@ -85,6 +86,8 @@ createServer(async (req, res) => {
       if (req.method === 'POST') iniciarColeta(uf);
       return json(res, situacaoColeta(uf));
     }
+    const h = url.pathname.match(/^\/api\/historico\/(\d{14})$/);
+    if (h) return json(res, await historico(h[1], String(url.searchParams.get('objeto') ?? '').slice(0, 1500)));
     const d = url.pathname.match(/^\/api\/detalhe\/(\d{14})\/(\d{4})\/(\d{1,9})$/);
     if (d) {
       if (!detalhes.has(d[0])) detalhes.set(d[0], await detalhar({ cnpj: d[1], ano: d[2], seq: d[3] }));

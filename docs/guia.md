@@ -51,6 +51,13 @@ O botão com o alfinete ("Até 150 km", "3 cidades") abre o mapa, onde se escolh
 
 Role o mouse sobre o mapa para aumentar ou diminuir o zoom e arraste para andar por ele. No celular, use dois dedos. Os botões + e − fazem o mesmo, e "Ver tudo" volta ao estado inteiro. De perto, aparecem os nomes das cidades que couberem.
 
+### Busca por texto
+
+As palavras valem em qualquer ordem e sem acento. Aspas exigem o trecho exato (`"cadeira de rodas"`) e o sinal de menos tira uma palavra (`cadeira -rodas`).
+
+- **Novas**: as publicadas hoje ou ontem têm o selo "Nova". Em "Mais" dá para ver só as dos últimos dias, e a lista pode ser ordenada pelas mais novas.
+- **Não interessa**: tira a licitação da lista. "Rever descartadas" mostra todas de novo. Fica guardado só neste navegador.
+
 As barras acima do cursor mostram quantas licitações há em cada distância. Tocar em uma cidade de "Mais perto de você" ou do cadastro mostra só as licitações dela.
 
 Valor, prazo, exigência, modalidade e fonte ficam na barra de cima, sempre com o que está valendo escrito no botão. As escolhas e o cadastro de cidades ficam guardados no navegador: em outro navegador ou computador, é preciso refazer.
@@ -65,6 +72,12 @@ Quatro seleções prontas preenchem esses filtros de uma vez, e cada um pode ser
 | Experiente | a partir de R$ 300 mil, inclusive sem valor informado | qualquer | qualquer | maior valor |
 
 A exigência é uma estimativa pelo tipo, valor, objeto e prazo (`facilidade` em `public/nota.js`). O edital não é lido para isso. Os limites de cada seleção ficam em `PUBLICOS`, no mesmo arquivo.
+
+## Como participar
+
+Aba de cada licitação da busca, sem precisar de conta. Mostra os prazos, como funciona aquela disputa, o que muda para MEI, ME e EPP e o caminho até receber.
+
+**Compras parecidas deste órgão** lê no PNCP os pregões eletrônicos e dispensas dos últimos 4 meses e mostra quem ganhou, por quanto e com que desconto. Leva de 20 a 60 segundos. A semelhança é medida pelas palavras do objeto, então abra para conferir. O desconto do meio só conta compras com disputa. São lidas até 50 compras por mês e modalidade, e os vencedores dos 4 primeiros itens. O PNCP limita a quantidade de consultas: o app faz uma por vez e, se for recusado, mostra o que já veio e pede para esperar.
 
 ## Itens e preços
 
@@ -101,6 +114,20 @@ Salvar guarda uma cópia da licitação, porque os portais tiram da lista as que
 - Tirar da lista dá para desfazer. Salvar de novo em até 30 dias também traz a ficha de volta.
 - Os campos da ficha ficam em `public/ficha.js`.
 - Os custos da conta de lucro ainda ficam no navegador, não no banco.
+
+### Passo a passo
+
+Primeira aba da licitação salva: 8 fases, de decidir se vale a pena até receber e pedir o atestado. Os passos mudam com a modalidade, o objeto, o porte da empresa e o resultado. Cada um traz uma dica, a fonte e, quando há, um atalho para a ferramenta certa. Concluir certas fases sugere mudar a etapa; quem decide é você.
+
+- **Lance**: com o melhor lance da sala, o seu mínimo e o intervalo, diz qual é o próximo lance ou manda parar. Avisa sobre o empate de ME e EPP e sobre preço baixo demais ou acima do estimado. Só serve para menor preço. O app não envia lances.
+- **Modelos de texto**: esclarecimento, impugnação, proposta, intenção e razões de recurso, cobrança e pedido de atestado. O que falta fica entre colchetes. São ponto de partida, não parecer jurídico.
+- **Sua empresa**: dados usados nos modelos e a validade das certidões. Uma validade digitada em qualquer licitação passa a valer para a empresa, e a agenda avisa 15 dias antes de vencer.
+- **Calendário**: baixa as datas em um arquivo `.ics`, com aviso um dia e duas horas antes. Se uma data mudar, baixe de novo.
+- **Prazos em dias úteis**: a conta usa feriados nacionais. Não conhece feriado estadual ou municipal. Para o prazo de dúvidas, pula também pontos facultativos, para errar para o lado seguro. Como o portal não informa a data da sessão, conta a partir do fim das propostas.
+
+As regras são federais e foram conferidas em 22/12/2026: [Lei 14.133](https://www2.camara.leg.br/legin/fed/lei/2021/lei-14133-1-abril-2021-791222-normaatualizada-pl.html), [LC 123](https://www2.camara.leg.br/legin/fed/leicom/2006/leicomplementar-123-14-dezembro-2006-548099-normaatualizada-pl.html), [LC 238/2026](https://www.lex.com.br/lei-complementar-no-238-de-21-de-outubro-de-2026/), [IN 73/2022](https://www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/instrucoes-normativas/instrucao-normativa-seges-me-no-73-de-30-de-setembro-de-2022) e [IN 67/2021](https://www.gov.br/compras/pt-br/acesso-a-informacao/legislacao/instrucoes-normativas/instrucao-normativa-seges-me-no-67-de-8-de-julho-de-2021). Estados, municípios e portais podem ter as suas: o edital é que vale.
+
+**Todo janeiro**, confira o valor em `tetoExclusivo` (`public/roteiro.js`): a partir de 2027, o teto dos itens só para pequenas segue o limite de dispensa, reajustado por decreto. Os textos do roteiro ficam no mesmo arquivo; os modelos, em `public/modelos.js`.
 
 ### Conta e banco
 

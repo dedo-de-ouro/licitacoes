@@ -1,6 +1,7 @@
 // Rotas de conta e de "Minhas licitações".
 import { randomUUID } from 'node:crypto';
 import { carregar } from './coletar.js';
+import { PRAZO_DUVIDA, uteisAntes } from '../public/prazos.js';
 import { completar } from './pncp.js';
 
 const COOKIE = 'licitacoes';
@@ -14,6 +15,8 @@ export function fichaInicial(l, extra = {}) {
   const registro = extra.registro ?? (/registros? de pre[cç]o/i.test(`${l.objeto} ${l.complemento ?? ''}`) ? 'Sim' : null);
   const numero = l.numero && (/\d{4}$/.test(l.numero) && l.numero.includes('/') ? l.numero : `${l.numero}/${l.ano}`);
   const tudo = { processo: l.processo, numero, modalidade: l.modalidade, estimado: l.valor, proposta: prazo, ...extra, registro };
+  // Na dispensa não há esse prazo na lei: vale o que o aviso disser.
+  if (prazo && /preg[aã]o|concorr[eê]ncia/i.test(l.modalidade ?? '')) tudo.esclarecimento = uteisAntes(prazo, PRAZO_DUVIDA);
   return Object.fromEntries(Object.entries(tudo).filter(([, v]) => v !== null && v !== undefined && v !== ''));
 }
 
@@ -36,6 +39,7 @@ export async function atender(banco, req, url, uf, lerCorpo) {
 
   if (!eu) return { dados: { erro: 'Entre na sua conta para continuar.' }, status: 401 };
   const id = url.searchParams.get('id') ?? '';
+  if (pathname === '/api/minhas/empresa') return { dados: method === 'PATCH' ? banco.mudarEmpresa(eu.id, await lerCorpo(req)) : banco.empresa(eu.id) };
   if (pathname === '/api/minhas/ids') return { dados: banco.ids(eu.id) };
   if (pathname === '/api/minhas/historico') return { dados: banco.historico(eu.id, id) };
   if (pathname === '/api/minhas/restaurar' && method === 'POST') return { dados: banco.restaurar(eu.id, id) };

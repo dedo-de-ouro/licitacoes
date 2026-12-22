@@ -4,7 +4,8 @@ import { api, pedirConta } from './conta.js';
 import { barraDeAbas, comDetalhe } from './detalhes.js';
 import { $, botao, el, icone, lerValor, linkFora, plural, reais, recado } from './dom.js';
 import { ESTADOS } from './estados.js';
-import { ENCERRADAS, ETAPAS, MANUAIS, SECOES, datasFuturas, venceAntes } from './ficha.js';
+import { DOCUMENTOS, EMISSAO, ENCERRADAS, ETAPAS, MANUAIS, SECOES, datasFuturas, venceAntes } from './ficha.js';
+import { abaLance, abaPassos, abrirEmpresa, baixarAgenda, certidoesVencendo } from './guia.js';
 import { PERFIL_EXEMPLO, normalizar, oQueEh, semGritar } from './nota.js';
 import { painelItens } from './precos.js';
 
@@ -15,7 +16,8 @@ const perfil = ler('licitacoes-sc:perfil', PERFIL_EXEMPLO), ufBusca = ler('licit
 const ufEmpresa = Object.keys(ESTADOS).find((uf) => String(ESTADOS[uf].codigo) === perfil.cidade.slice(0, 2)) ?? 'SC';
 
 const GRUPOS = { andamento: ['Em andamento', (s) => !ENCERRADAS.includes(s.etapa)], encerradas: ['Encerradas', (s) => ENCERRADAS.includes(s.etapa)], todas: ['Todas', () => true] };
-let salvas = [], grupo = 'andamento', aba = 'ficha', mostrada = null, rolagem = 0, veioDaLista = false;
+let empresa = { validades: {} };
+let salvas = [], grupo = 'andamento', aba = 'passos', mostrada = null, rolagem = 0, veioDaLista = false;
 
 const titulo = (s) => (s.licitacao.objeto ? oQueEh(s.licitacao.objeto, s.licitacao.municipio) : s.ficha.objeto || 'Licitação sem descrição');
 const orgao = (s) => s.licitacao.orgao ?? s.ficha.orgao ?? '';
@@ -30,6 +32,9 @@ const urgente = (ms) => ms - Date.now() < 3 * DIA;
 // Depois de enviada a proposta, o prazo dela deixa de ser pendência.
 const datasDe = (s) => (ENCERRADAS.includes(s.etapa) ? [] : datasFuturas(s.ficha).filter((d) => d.id !== 'proposta' || !['enviada', 'disputa'].includes(s.etapa)));
 const proxima = (s) => datasDe(s)[0];
+
+const eventosDe = (s) => datasDe(s).map((d) => ({ id: `${s.id}-${d.id}`, titulo: `${d.nome}: ${titulo(s)}`.slice(0, 160), data: d.data, detalhe: [orgao(s), cidade(s), s.ficha.numero && `Edital ${s.ficha.numero}`, Object.values(s.licitacao.links ?? {})[0]].filter(Boolean).join('\n') }));
+const editarEmpresa = () => abrirEmpresa(empresa, (nova) => { empresa = nova; desenharAgenda(); if (mostrada) mostrar(mostrada); });
 
 /* ---------- salvar sem botão ---------- */
 
@@ -115,12 +120,14 @@ function desenharAgenda() {
   const datas = salvas.filter(GRUPOS.andamento[1]).flatMap((s) => datasDe(s).map((d) => ({ ...d, s }))).sort((a, b) => a.quando - b.quando).slice(0, 12);
   const soma = (cabe) => { const l = salvas.filter(cabe); return [l.length, l.reduce((t, s) => t + (valorDe(s) ?? 0), 0)]; };
   const total = (nome, [n, v]) => el('div', {}, el('dt', { textContent: nome }), el('dd', { className: 'grande', textContent: n }), el('dd', { className: 'suave', textContent: v ? reais(v, 0) : '–' }));
+  const certidoes = certidoesVencendo(empresa);
   $('agenda').replaceChildren(...(!salvas.length ? [] : [
     el('dl', { className: 'fatos' }, total('Em andamento', soma(GRUPOS.andamento[1])), total('Aguardando resultado', soma((s) => ['enviada', 'disputa'].includes(s.etapa))), total('Ganhas', soma((s) => s.etapa === 'ganhou'))),
-    el('h2', { textContent: 'Próximas datas' }),
+    certidoes.length > 0 && el('section', { className: 'vencendo' }, el('h2', { textContent: 'Certidões para renovar' }), el('ul', {}, certidoes.map((c) => el('li', {}, el('b', { textContent: c.nome }), el('span', { className: c.vencida ? 'urgente' : 'atencao', textContent: `${c.vencida ? 'Venceu' : 'Vence'} em ${c.dia}` }), EMISSAO[c.nome] && linkFora('Emitir', EMISSAO[c.nome])))), botao('Atualizar validades', editarEmpresa)),
+    el('div', { className: 'titulo-agenda' }, el('h2', { textContent: 'Próximas datas' }), datas.length > 0 && botao('Pôr no meu calendário', () => baixarAgenda(salvas.filter(GRUPOS.andamento[1]).flatMap(eventosDe)), 'texto')),
     datas.length ? el('ol', { className: 'datas' }, datas.map((d) => el('li', {}, el('a', { href: `#${encodeURIComponent(d.s.id)}` },
       el('span', { className: urgente(d.quando) ? 'urgente' : '', textContent: quando(d.data) }), el('span', {}, el('b', { textContent: d.nome }), ` ${daqui(d.quando)}`), el('span', { className: 'suave uma-linha', textContent: titulo(d.s) })))))
-      : el('p', { className: 'suave', textContent: 'Nenhuma data marcada. Preencha as datas na ficha de cada licitação.' })]));
+      : el('p', { className: 'suave', textContent: 'Nenhuma data marcada. Preencha as datas na ficha de cada licitação.' })].filter(Boolean)));
 }
 
 /* ---------- ficha ---------- */
@@ -171,6 +178,11 @@ function abaFicha(s) {
     botao('Tirar de Minhas licitações', () => tirar(s), 'texto tirar'));
 }
 
+/** Validade digitada aqui passa a valer para a empresa, se for mais nova que a guardada. */
+async function daEmpresa(d) {
+  if (!d.validade || !DOCUMENTOS.some((x) => x.nome === d.nome) || d.validade <= (empresa.validades?.[d.nome] ?? '')) return;
+  try { empresa = await api('/api/minhas/empresa', { metodo: 'PATCH', corpo: { validades: { [d.nome]: d.validade } } }); desenharAgenda(); } catch { /* a validade já ficou salva nesta licitação */ }
+}
 function abaDocumentos(s) {
   const lista = s.ficha.documentos ?? [], gravar = () => { anotar(s, { documentos: lista }); contar(); };
   const conta = el('p', { role: 'status' }), barra = el('progress', { ariaLabel: 'Documentos prontos' }), ol = el('ul', { className: 'papeis' });
@@ -179,10 +191,12 @@ function abaDocumentos(s) {
     ol.replaceChildren(...lista.map((d, n) => {
       const ok = el('input', { type: 'checkbox', checked: d.ok, onchange: () => { d.ok = ok.checked; gravar(); } });
       const aviso = el('p', { className: 'aviso' }), avisar = () => { aviso.textContent = venceAntes(d, s.ficha) ? 'Vence antes da disputa. Renove antes de enviar.' : ''; };
-      const validade = el('input', { type: 'date', value: d.validade, max: '2099-12-31', ariaLabel: `Validade de ${d.nome}`, onchange: () => { if (!validade.validity.badInput) { d.validade = validade.value; avisar(); gravar(); } } });
+      const validade = el('input', { type: 'date', value: d.validade, max: '2099-12-31', ariaLabel: `Validade de ${d.nome}`, onchange: () => { if (!validade.validity.badInput) { d.validade = validade.value; avisar(); gravar(); daEmpresa(d); } } });
+      // Certidão renovada em outra licitação: oferece a data mais nova.
+      const nova = empresa.validades?.[d.nome], trazer = nova && nova > (d.validade || '') && botao(`Usar a da empresa, válida até ${quando(nova)}`, () => { d.validade = nova; d.ok = true; desenhar(); gravar(); }, 'texto');
       avisar();
       return el('li', {}, el('label', { className: 'marcar' }, ok, el('span', { textContent: d.nome })), el('label', { className: 'validade' }, el('span', { textContent: 'Vence em' }), validade),
-        el('button', { type: 'button', className: 'so-icone', ariaLabel: `Tirar ${d.nome}`, onclick: () => { lista.splice(n, 1); desenhar(); gravar(); recado(`${d.nome} saiu da lista.`, { texto: 'Desfazer', fazer: () => { lista.splice(n, 0, d); desenhar(); gravar(); } }); } }, icone('fechar')), aviso);
+        el('button', { type: 'button', className: 'so-icone', ariaLabel: `Tirar ${d.nome}`, onclick: () => { lista.splice(n, 1); desenhar(); gravar(); recado(`${d.nome} saiu da lista.`, { texto: 'Desfazer', fazer: () => { lista.splice(n, 0, d); desenhar(); gravar(); } }); } }, icone('fechar')), aviso, (EMISSAO[d.nome] || trazer) && el('div', { className: 'extras' }, EMISSAO[d.nome] && linkFora('Emitir', EMISSAO[d.nome]), trazer));
     }));
     contar();
   }
@@ -225,7 +239,8 @@ function mostrar(s) {
   etapa.value = s.etapa;
   const links = Object.entries(l.links ?? {});
   if (/^https?:\/\//i.test(s.ficha.link ?? '')) links.push(['Edital', s.ficha.link]);
-  const abas = [['ficha', 'Ficha', () => abaFicha(s)], ['documentos', 'Documentos', () => abaDocumentos(s)], ['anotacoes', 'Anotações', () => abaAnotacoes(s)],
+  const ajuda = { anotar: (campos) => anotar(s, campos), empresa: () => empresa, editarEmpresa, mudarEtapa: (e) => mudarEtapa(s, e), irPara: (id) => { aba = id; mostrar(s); const b = d.querySelector('.abas [aria-selected=true]'); b?.focus({ preventScroll: true }); b?.scrollIntoView({ block: 'nearest' }); } };
+  const abas = [['passos', 'Passo a passo', () => abaPassos(s, ajuda)], ['ficha', 'Ficha', () => abaFicha(s)], ['documentos', 'Documentos', () => abaDocumentos(s)], ['lance', 'Lance', () => abaLance(s, ajuda)], ['anotacoes', 'Anotações', () => abaAnotacoes(s)],
     ...(l.pncp ? [['itens', 'Itens e lucro', () => comDetalhe(l, (x) => painelItens(l.id, x.itens, { registro: s.ficha.registro === 'Sim', uf: s.uf, ufEmpresa }))], ['edital', 'Edital', () => abaPortal(l)]] : [])];
   d.replaceChildren(...[
     el('button', { type: 'button', className: 'voltar texto', onclick: () => { if (!largo.matches && veioDaLista) history.back(); else location.hash = ''; } }, icone('voltar'), el('span', { className: 'so-estreito', textContent: 'Voltar à lista' }), el('span', { className: 'so-largo', textContent: 'Voltar às próximas datas' })),
@@ -241,7 +256,7 @@ function mostrar(s) {
 }
 function desenharProxima() {
   const p = mostrada && proxima(mostrada);
-  $('proxima')?.replaceChildren(...(p ? [el('span', { className: 'suave', textContent: p.nome }), el('strong', { className: urgente(p.quando) ? 'urgente' : '', textContent: quando(p.data) }), el('span', { className: 'suave', textContent: daqui(p.quando) })] : []));
+  $('proxima')?.replaceChildren(...(p ? [el('span', { className: 'suave', textContent: p.nome }), el('strong', { className: urgente(p.quando) ? 'urgente' : '', textContent: quando(p.data) }), el('span', { className: 'suave', textContent: daqui(p.quando) }), botao('Pôr no calendário', () => baixarAgenda(eventosDe(mostrada), 'licitacao.ics'), 'texto')] : []));
 }
 
 function navegar(evento) {
@@ -279,12 +294,13 @@ async function abrir() {
       el('div', { className: 'botoes' }, botao(temContas ? 'Entrar' : 'Criar conta', () => ir(temContas ? 'entrar' : 'criar'), 'principal'), temContas && botao('Criar conta', () => ir('criar'))));
     return;
   }
-  salvas = await api('/api/minhas');
+  [salvas, empresa] = await Promise.all([api('/api/minhas'), api('/api/minhas/empresa')]);
   desenharLista();
   navegar();
 }
 
 $('texto').oninput = desenharLista;
+$('minha-empresa').onclick = editarEmpresa;
 $('nova').onclick = async () => {
   try {
     const s = await api(`/api/minhas?uf=${ufBusca}`, { metodo: 'POST', corpo: { manual: true } });

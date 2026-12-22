@@ -23,6 +23,7 @@
 - **Compara os preços** do edital com o que o governo já pagou pelo mesmo tipo de item.
 - **Calcula o lucro** com seu custo, imposto, frete e desconto no lance.
 - **Guarda as que interessam** em "Minhas licitações", com uma ficha completa: processo, datas, proposta, documentos e anotações.
+- **Guia do começo ao fim**: passo a passo de cada licitação, prazos em dias úteis, ajuda na hora do lance, modelos de texto e o que o órgão já comprou de parecido.
 - **Lê o edital com IA** (opcional e pago) e lista exigências, prazos e riscos, com a página de cada um.
 
 ### Quanto dá para lucrar
@@ -40,6 +41,8 @@ Escolha pelo km, pelo tempo de viagem ou cadastre as cidades em que quer partici
 ### Minhas licitações
 
 Abra uma licitação e toque em **Salvar**. A ficha já vem com o que o portal informa: processo, modalidade, modo de disputa, critério e prazo. Você completa o resto, acompanha a etapa (da análise ao resultado) e vê as próximas datas de todas juntas. Também dá para cadastrar à mão uma licitação de outro portal.
+
+O **Passo a passo** acompanha a licitação da decisão ao pagamento, com a dica, a fonte e a ferramenta de cada etapa: pedido de esclarecimento, preço mínimo, próximo lance, recurso, cobrança. As datas podem ir para o seu calendário.
 
 Para salvar, crie uma conta com usuário e senha. Ela fica só no seu computador.
 
@@ -132,6 +135,7 @@ instalador/ programa do Windows e instalador
 ## Antes de confiar nos números
 
 - **Confira sempre o edital original.** Parte dos avisos é lida por regras, e a data pode sair errada.
+- **O passo a passo segue regras federais**, conferidas em 22/12/2026. O edital vale mais, e os modelos de texto não substituem um advogado.
 - **Distância é de cidade a cidade**, não até o endereço da entrega.
 - **O preço pago pelo governo não é cotação.** Não inclui o seu frete nem os seus impostos.
 - **A parte de IA só foi testada com uma API simulada**, ainda não com a real.

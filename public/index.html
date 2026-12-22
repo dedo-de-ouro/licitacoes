@@ -38,7 +38,7 @@
 
 <div class="barra">
   <div id="publicos" class="segmentos" role="group" aria-label="Para quem"></div>
-  <label class="busca"><svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg><input id="texto" type="search" placeholder="Objeto, órgão ou cidade" aria-label="Buscar"></label>
+  <label class="busca"><svg class="icone" aria-hidden="true"><use href="#i-busca"/></svg><input id="texto" type="search" placeholder="Objeto, órgão ou cidade" aria-label="Buscar" title="Palavras em qualquer ordem. Use aspas para o trecho exato e - para tirar uma palavra: cadeira -rodas"></label>
   <div class="filtros" role="group" aria-label="Filtros">
     <button id="ramo" type="button" class="filtro chave">Meu ramo</button>
     <button id="abrir-mapa" type="button" class="filtro"><svg class="icone" aria-hidden="true"><use href="#i-local"/></svg><span></span></button>
@@ -60,6 +60,7 @@
 </div>
 <div id="janela-mais" class="janela" popover role="dialog" aria-label="Mais filtros">
   <label>Modalidade <select id="modalidade"></select></label>
+  <label>Publicada <select id="publicada"><option value="0">Em qualquer dia</option><option value="2">Hoje ou ontem</option><option value="4">Nos últimos 3 dias</option><option value="8">Nos últimos 7 dias</option></select></label>
   <label id="campo-fonte">Fonte <select id="fonte"><option value="">Todas</option><option value="PNCP">PNCP</option><option value="DOM/SC">DOM/SC</option><option value="so-dom">Só no DOM/SC</option></select></label>
 </div>
 
@@ -68,7 +69,7 @@
     <div class="cabeca-lista">
       <p role="status"><strong id="contagem"></strong></p>
       <label class="ordem"><span class="so-leitor">Ordenar por</span><select id="ordem">
-        <option value="nota">Maior nota</option><option value="km">Mais perto</option><option value="facil">Mais fácil</option><option value="menor">Menor valor</option><option value="valor">Maior valor</option><option value="prazo">Prazo mais próximo</option>
+        <option value="nota">Maior nota</option><option value="km">Mais perto</option><option value="facil">Mais fácil</option><option value="menor">Menor valor</option><option value="valor">Maior valor</option><option value="prazo">Prazo mais próximo</option><option value="novas">Mais novas</option>
       </select></label>
       <div class="avisos"><div id="avisos-lista"></div><button id="limpar" type="button" class="texto">Limpar filtros</button></div>
     </div>

@@ -106,6 +106,14 @@ export const PUBLICOS = [
 ];
 export const publicoDe = (v) => PUBLICOS.find((p) => Object.entries(p.filtros).every(([k, x]) => v[k] === x));
 
+/** Dias desde a publicação; sem data, conta como antiga. */
+export const novaHa = (l, agora = Date.now()) => { const d = Date.parse(String(l.publicado ?? '').slice(0, 10)); return Number.isNaN(d) ? Infinity : Math.max(0, Math.floor((agora - 3 * 3_600_000 - d) / 86_400_000)); };
+/** Busca por palavras em qualquer ordem. "entre aspas" exige o trecho; -palavra tira da lista. */
+export function lerBusca(texto) {
+  const partes = [...normalizar(texto).matchAll(/(-?)(?:"([^"]+)"|(\S+))/g)].map(([, menos, trecho, palavra]) => [Boolean(menos), (trecho ?? palavra).replaceAll('"', '')]).filter(([, p]) => p && p !== '-');
+  return (alvo) => partes.every(([menos, p]) => alvo.includes(p) !== menos);
+}
+
 const GRAU = { facil: 0, media: 1, exigente: 2 };
 /** Um teste por filtro. `v` é o que está escolhido na tela: `modo` diz se vale o limite em km, o limite em minutos ou a lista de cidades. */
 export const TESTES = {
@@ -120,6 +128,8 @@ export const TESTES = {
   exigencia: ({ a }, v) => GRAU[a.facil.nivel] <= GRAU[v.exigencia],
   cidade: ({ l }, v) => !v.cidade || l.ibge === v.cidade,
   modalidade: ({ l }, v) => !v.modalidade || l.modalidade === v.modalidade,
+  publicada: ({ l }, v) => !v.publicada || novaHa(l) < v.publicada,
+  descartadas: ({ l }, v) => !v.descartadas?.has(l.id),
   fonte: ({ l }, v) => !v.fonte || (v.fonte === 'so-dom' ? !l.fontes.includes('PNCP') : l.fontes.includes(v.fonte)),
 };
 /** Passa em todos os filtros, menos nos citados em `sem`. */

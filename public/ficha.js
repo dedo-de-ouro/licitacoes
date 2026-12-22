@@ -24,7 +24,7 @@ export const SECOES = [
   ] },
   { id: 'valores', nome: 'Proposta e disputa', campos: [
     campo('estimado', 'Valor estimado', 'valor'), campo('ofertado', 'Valor da sua proposta', 'valor'),
-    campo('minimo', 'Seu lance mínimo', 'valor'), campo('final', 'Seu valor final', 'valor', { exemplo: 'Último lance ou contrato' }),
+    campo('minimo', 'Seu lance mínimo', 'valor'), campo('intervalo', 'Intervalo mínimo entre lances', 'valor', { exemplo: 'Está no edital' }), campo('final', 'Seu valor final', 'valor', { exemplo: 'Último lance ou contrato' }),
     campo('validade', 'Validade da proposta', 'texto', { exemplo: '60 dias' }), campo('garantia', 'Garantia exigida', 'texto', { exemplo: '5% do contrato' }),
     campo('colocacao', 'Sua colocação', 'texto', { exemplo: '2º lugar' }), campo('vencedor', 'Vencedor e valor'),
   ] },
@@ -44,6 +44,18 @@ export const CAMPOS = new Map([...SECOES.flatMap((s) => s.campos), ...MANUAIS].m
 /** Documentos comuns na habilitação. Cada edital pede os seus. */
 export const DOCUMENTOS = ['Contrato social', 'Cartão do CNPJ', 'Certidão federal (CND)', 'Certidão estadual', 'Certidão municipal', 'Regularidade do FGTS (CRF)', 'Certidão trabalhista (CNDT)', 'Certidão de falência', 'Balanço patrimonial', 'Atestado de capacidade técnica', 'Declarações do edital', 'Proposta de preços']
   .map((nome) => ({ nome, ok: false, validade: '' }));
+
+/** Dados da empresa usados nos modelos de texto e nas dicas. */
+export const EMPRESA = [campo('razao', 'Razão social'), campo('cnpj', 'CNPJ'), campo('porte', 'Porte', 'opcao', { opcoes: ['MEI', 'ME', 'EPP', 'Demais'] }), campo('representante', 'Representante legal'),
+  campo('endereco', 'Endereço'), campo('cidade', 'Cidade e estado'), campo('telefone', 'Telefone'), campo('email', 'E-mail')];
+/** Onde emitir de graça as que têm endereço único no país. Estadual e municipal mudam conforme a sede. */
+export const EMISSAO = {
+  'Cartão do CNPJ': 'https://solucoes.receita.fazenda.gov.br/servicos/cnpjreva/cnpjreva_solicitacao.asp',
+  'Certidão federal (CND)': 'https://servicos.receitafederal.gov.br/servico/certidoes',
+  'Regularidade do FGTS (CRF)': 'https://consulta-crf.caixa.gov.br/consultacrf/pages/consultaEmpregador.jsf',
+  'Certidão trabalhista (CNDT)': 'https://cndt-certidao.tst.jus.br/',
+};
+export const COM_VALIDADE = DOCUMENTOS.map((d) => d.nome).filter((n) => /certid|FGTS/i.test(n));
 
 const DATAS = { esclarecimento: 'Esclarecimento', visita: 'Visita técnica', proposta: 'Proposta', sessao: 'Sessão', amostra: 'Amostra', recurso: 'Recurso' };
 /** As datas são gravadas no horário de Brasília, sem fuso: "2026-12-21T09:00". */

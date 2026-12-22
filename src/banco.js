@@ -2,7 +2,7 @@
 import { createHash, randomBytes, randomInt, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
-import { CAMPOS, DOCUMENTOS, ETAPAS } from '../public/ficha.js';
+import { CAMPOS, DOCUMENTOS, EMPRESA, ETAPAS, venceAntes } from '../public/ficha.js';
 
 const scrypt = promisify(scryptCb);
 const DIA = 86_400_000, SESSAO = 30 * DIA, LIXEIRA = 30 * DIA;
@@ -44,6 +44,11 @@ export function validarFicha(mudanca) {
       boa.documentos = v.map((d) => ({ nome: String(d?.nome ?? '').trim().slice(0, 120), ok: d?.ok === true, validade: /^\d{4}-\d\d-\d\d$/.test(d?.validade) ? d.validade : '' })).filter((d) => d.nome);
       continue;
     }
+    if (id === 'passos') {
+      if (!Array.isArray(v) || v.length > 100 || !v.every((p) => typeof p === 'string' && /^[a-z-]{2,30}$/.test(p))) throw erro('Lista de passos inválida.');
+      boa.passos = [...new Set(v)];
+      continue;
+    }
     const c = CAMPOS.get(id);
     if (!c) throw erro(`Campo desconhecido: ${id.slice(0, 40)}`);
     if (v === null || v === '') boa[id] = null;
@@ -58,6 +63,27 @@ export function validarFicha(mudanca) {
   return boa;
 }
 
+/** A lista já vem com as certidões que a empresa tem e que valem até a disputa. */
+const documentosDaEmpresa = (validades, ficha) => DOCUMENTOS.map((d) => {
+  const validade = validades[d.nome] ?? '';
+  return { ...d, validade, ok: Boolean(validade) && !venceAntes({ validade }, { proposta: new Date().toISOString(), ...ficha }) };
+});
+const DIA_VALIDO = /^\d{4}-\d\d-\d\d$/;
+/** Dados da empresa e validade das certidões, que servem para todas as licitações da conta. */
+export function validarEmpresa(antes, mudanca) {
+  const nova = { ...antes, validades: { ...antes.validades } };
+  for (const [id, v] of Object.entries(mudanca ?? {})) {
+    if (id === 'validades') {
+      for (const [nome, dia] of Object.entries(v ?? {})) {
+        if (!DOCUMENTOS.some((d) => d.nome === nome) || (dia && !DIA_VALIDO.test(dia))) throw erro('Validade inválida.');
+        if (dia) nova.validades[nome] = dia; else delete nova.validades[nome];
+      }
+    } else if (!EMPRESA.some((c) => c.id === id)) throw erro(`Campo desconhecido: ${id.slice(0, 40)}`);
+    else if (v) nova[id] = String(v).trim().slice(0, 300); else delete nova[id];
+  }
+  return nova;
+}
+
 export function abrirBanco(arquivo, { agora = Date.now } = {}) {
   // Sem arquivos auxiliares: copiar o .db basta como cópia de segurança.
   const db = new DatabaseSync(arquivo);
@@ -66,6 +92,7 @@ export function abrirBanco(arquivo, { agora = Date.now } = {}) {
     CREATE TABLE IF NOT EXISTS sessoes (resumo TEXT PRIMARY KEY, dono INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, expira INTEGER NOT NULL) STRICT;
     CREATE TABLE IF NOT EXISTS salvas (dono INTEGER NOT NULL REFERENCES usuarios ON DELETE CASCADE, id TEXT NOT NULL, uf TEXT NOT NULL, etapa TEXT NOT NULL, licitacao TEXT NOT NULL, ficha TEXT NOT NULL, criada INTEGER NOT NULL, alterada INTEGER NOT NULL, apagada INTEGER, PRIMARY KEY (dono, id)) STRICT;
     CREATE TABLE IF NOT EXISTS historico (n INTEGER PRIMARY KEY, dono INTEGER NOT NULL, id TEXT NOT NULL, quando INTEGER NOT NULL, tipo TEXT NOT NULL, texto TEXT NOT NULL, FOREIGN KEY (dono, id) REFERENCES salvas (dono, id) ON DELETE CASCADE) STRICT;
+    CREATE TABLE IF NOT EXISTS empresas (dono INTEGER PRIMARY KEY REFERENCES usuarios ON DELETE CASCADE, dados TEXT NOT NULL) STRICT;
     CREATE INDEX IF NOT EXISTS historico_de ON historico (dono, id, quando);
     PRAGMA user_version = 1;`);
   const sql = (texto) => db.prepare(texto);
@@ -126,13 +153,20 @@ export function abrirBanco(arquivo, { agora = Date.now } = {}) {
     quem: (ficha) => (ficha ? sql('SELECT u.id, u.usuario FROM sessoes s JOIN usuarios u ON u.id = s.dono WHERE s.resumo = ? AND s.expira > ?').get(resumoDe(ficha), agora()) ?? null : null),
     sair: (ficha) => { if (ficha) sql('DELETE FROM sessoes WHERE resumo = ?').run(resumoDe(ficha)); },
 
+    empresa: (dono) => ({ validades: {}, ...JSON.parse(sql('SELECT dados FROM empresas WHERE dono = ?').get(dono)?.dados ?? '{}') }),
+    mudarEmpresa(dono, mudanca) {
+      const nova = validarEmpresa(this.empresa(dono), mudanca);
+      sql('INSERT INTO empresas VALUES (?, ?) ON CONFLICT (dono) DO UPDATE SET dados = excluded.dados').run(dono, JSON.stringify(nova));
+      return nova;
+    },
+
     ids: (dono) => sql('SELECT id FROM salvas WHERE dono = ? AND apagada IS NULL').all(dono).map((s) => s.id),
     listar: (dono) => sql('SELECT * FROM salvas WHERE dono = ? AND apagada IS NULL ORDER BY criada DESC').all(dono).map(montar),
     /** Salvar de novo uma licitação tirada da lista traz a ficha antiga de volta. */
     conhece: (dono, id) => sql('SELECT 1 FROM salvas WHERE dono = ? AND id = ?').get(dono, id) !== undefined,
     salvar(dono, licitacao, uf, ficha = {}) {
       if (this.conhece(dono, licitacao.id)) return this.restaurar(dono, licitacao.id);
-      sql('INSERT INTO salvas VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)').run(dono, licitacao.id, uf, 'analisando', JSON.stringify(licitacao), JSON.stringify({ documentos: DOCUMENTOS, ...ficha }), agora(), agora());
+      sql('INSERT INTO salvas VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)').run(dono, licitacao.id, uf, 'analisando', JSON.stringify(licitacao), JSON.stringify({ documentos: documentosDaEmpresa(this.empresa(dono).validades, ficha), ...ficha }), agora(), agora());
       registrar(dono, licitacao.id, 'etapa', 'Salva em Minhas licitações');
       return montar(pegar(dono, licitacao.id));
     },
